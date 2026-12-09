@@ -14,6 +14,93 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RemoteScriptTests(unittest.TestCase):
+    def test_stop_resolves_session_to_pane_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            tmux = folder / "tmux"
+            calls = folder / "calls"
+            tmux.write_text('#!/usr/bin/env bash\n'
+                            'printf "%s\\n" "$*" >> "$TEST_TMUX_CALLS"\n'
+                            'case "$1" in\n'
+                            'list-sessions) echo sample-lr0p0002-seed1-part1 ;;\n'
+                            'list-panes) printf "%%12\\n%%13\\n" ;;\n'
+                            'send-keys) [[ "$3" == %12 || "$3" == %13 ]] ;;\n'
+                            '*) exit 1 ;;\nesac\n')
+            tmux.chmod(0o755)
+            result = subprocess.run([
+                "bash", "remote_scripts/run_experiment.sh", "--stop", "sample-lr0p0002-seed1"
+            ], cwd=ROOT, env={**os.environ, "PATH": str(folder) + os.pathsep + os.environ["PATH"],
+                              "TEST_TMUX_CALLS": str(calls)}, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("send-keys -t %12 C-c", calls.read_text())
+            self.assertIn("send-keys -t %13 C-c", calls.read_text())
+            self.assertNotIn("send-keys -t =", calls.read_text())
+
+
+    def test_reward_sweep_does_not_launch_when_preflight_or_freeze_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            ssh = folder / "ssh"
+            calls = folder / "calls"
+            ssh.write_text('#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "$TEST_SSH_CALLS"\n'
+                           'if [[ "${FAIL_FREEZE:-}" == yes && "$*" == *--check-stopped* ]]; then exit 0; fi\n'
+                           'exit 1\n')
+            ssh.chmod(0o755)
+            env = {**os.environ, "PATH": str(folder) + os.pathsep + os.environ["PATH"],
+                   "TEST_SSH_CALLS": str(calls)}
+            for freeze in ("no", "yes"):
+                calls.write_text("")
+                result = subprocess.run(["bash", "remote_scripts/launch_reward_sweep.sh"],
+                                        cwd=ROOT, env={**env, "FAIL_FREEZE": freeze},
+                                        capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("--fork-from", calls.read_text())
+                self.assertIn("no new jobs launched", result.stderr)
+                if freeze == "yes":
+                    self.assertIn("training.branch", calls.read_text())
+
+
+    def test_reward_sweep_has_three_variants_and_four_matched_seeds(self):
+        import re
+        result = subprocess.run(["bash", "remote_scripts/launch_reward_sweep.sh", "--dry-run"],
+                                cwd=ROOT, capture_output=True, text=True, check=True)
+        plan = [line for line in result.stdout.splitlines() if "additional steps; source" in line]
+        self.assertEqual(len(plan), 12)
+        matched = {}
+        for line in plan:
+            match = re.search(r"reward-ablation-v1-(control|mild|strong)-lr0p0002-seed([1-4])", line)
+            self.assertIsNotNone(match, line)
+            variant, seed = match.groups()
+            self.assertIn(f"source all-tracks-v1-lr0p0002-seed{seed}", line)
+            matched.setdefault(seed, set()).add(variant)
+        self.assertEqual(matched, {str(seed): {"control", "mild", "strong"} for seed in range(1, 5)})
+        self.assertIn("ppo-all-tracks-position-cost-mild.toml", result.stdout)
+        continuing = subprocess.run(["bash", "remote_scripts/launch_reward_sweep.sh", "--continue", "--dry-run"],
+                                    cwd=ROOT, capture_output=True, text=True, check=True)
+        self.assertNotIn("--fork-from", continuing.stdout)
+        self.assertIn("--continue", continuing.stdout)
+
+
+    def test_reward_branch_dry_run_uses_separate_destination_and_config(self):
+        for branch in ("control", "position-cost"):
+            result = subprocess.run([
+                "bash", "remote_scripts/continue_remote.sh", "500000",
+                "--branch", branch, "--checkpoint-steps", "750000", "--dry-run",
+            ], cwd=ROOT, capture_output=True, text=True, check=True)
+            self.assertIn("--fork-from", result.stdout)
+            self.assertIn("--checkpoint-steps", result.stdout)
+            self.assertIn("750000", result.stdout)
+            self.assertIn(f"seed1-{branch}", result.stdout)
+            self.assertIn("ppo-all-tracks-position-cost.toml" if branch == "position-cost"
+                          else "ppo-all-tracks.toml", result.stdout)
+        result = subprocess.run([
+            "bash", "remote_scripts/continue_remote.sh", "500000",
+            "--branch", "position-cost", "--existing-branch", "--dry-run",
+        ], cwd=ROOT, capture_output=True, text=True, check=True)
+        self.assertIn("--continue", result.stdout)
+        self.assertNotIn("--fork-from", result.stdout)
+
+
     def test_worker_mirrors_output_and_preserves_failure_status(self):
         with tempfile.TemporaryDirectory() as tmp:
             log = Path(tmp) / "worker.log"

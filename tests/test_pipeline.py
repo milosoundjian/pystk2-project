@@ -43,6 +43,53 @@ class ToyRace(gym.Env):
 
 
 class PipelineTests(unittest.TestCase):
+    def test_reward_configs_change_only_the_position_time_cost(self):
+        from pystk2_project.training.config import load_config
+        baseline = load_config("configs/ppo-all-tracks.toml")
+        for suffix, costs in [("-mild", [.075, .1, .125, .15]), ("", [.05, .1, .15, .2])]:
+            config = load_config(f"configs/ppo-all-tracks-position-cost{suffix}.toml")
+            self.assertEqual(config["reward"].pop("position_time_costs"), costs)
+            self.assertEqual(config, baseline)
+
+
+    def test_position_cost_replaces_flat_cost_and_keeps_finish_bonus(self):
+        from pystk2_project.training.rewards import RacingReward
+        base = ToyRace()
+        env = RacingReward(base, position_time_costs=[.05, .1, .15, .2])
+        for position, cost in enumerate([.05, .1, .15, .2], 1):
+            base.step = lambda action, p=position: ({}, 5., False, False,
+                                                    {"distance": 0., "position": p})
+            env.reset()
+            self.assertAlmostEqual(env.step([0, 0])[1], -cost)
+        base.step = lambda action: ({}, 0., True, False, {"distance": 10., "position": 2})
+        env.reset()
+        self.assertAlmostEqual(env.step([0, 0])[1], 200.9)
+
+    def test_reward_branch_freezes_policy_and_matching_statistics(self):
+        from pystk2_project.training.branch import prepare_branch
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "run"
+            checkpoints = source / "part-1/checkpoints"
+            checkpoints.mkdir(parents=True)
+            checkpoint = checkpoints / "ppo_750000_steps.zip"
+            checkpoint.write_bytes(b"original weights")
+            checkpoint.with_suffix(".normalization.npz").write_bytes(b"original stats")
+            model = SimpleNamespace(num_timesteps=750000, _pystk_settings={"normalize": True})
+            with patch("pystk2_project.training.branch.PPO.load", return_value=model):
+                frozen = prepare_branch(source, steps=750000)
+                checkpoint.write_bytes(b"later weights")
+                same = prepare_branch(source, steps=750000)
+                self.assertEqual(frozen, same)
+                self.assertEqual(frozen.read_bytes(), b"original weights")
+                self.assertEqual(frozen.with_suffix(".normalization.npz").read_bytes(), b"original stats")
+                with self.assertRaisesRegex(ValueError, "different step count"):
+                    prepare_branch(source, steps=800000)
+                frozen.write_bytes(b"tampered")
+                with self.assertRaisesRegex(ValueError, "modified"):
+                    prepare_branch(source)
+
+
     def test_long_track_names_dump_to_tensorboard_without_console_collision(self):
         import io
         from tensorboard.backend.event_processing.event_accumulator import EventAccumulator

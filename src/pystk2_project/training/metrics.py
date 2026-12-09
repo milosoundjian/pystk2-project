@@ -23,6 +23,7 @@ class RaceMetrics(gym.Wrapper):
         self.steps = self.stuck_steps = self.max_stuck_steps = 0
         self.last_distance = None
         self.progress = 0.0
+        self.time_cost_sum = 0.0
         self.speed_sum = self.throttle_brake = 0
         self.velocity_slice = None
         try:
@@ -39,6 +40,7 @@ class RaceMetrics(gym.Wrapper):
     def step(self, action):
         obs, reward, terminated, truncated, info = self.env.step(action)
         self.steps += 1
+        self.time_cost_sum += float(info.get("time_cost", 0.0))
         distance = float(info.get("distance", 0.0))
         if self.last_distance is not None:
             delta = distance - self.last_distance
@@ -70,6 +72,7 @@ class RaceMetrics(gym.Wrapper):
                 "rescue_count": self.controls["rescue"],
                 "episode_steps": self.steps,
                 "mean_speed": self.speed_sum / self.steps,
+                "mean_time_cost": self.time_cost_sum / self.steps,
                 "throttle_brake_fraction": self.throttle_brake / self.steps,
                 **{
                     f"{key}_fraction": count / self.steps

@@ -25,21 +25,43 @@ if [[ ${1:-} == --execute ]]; then
     exit "$result"
 fi
 
+# Read-only preflight for a sweep whose sources may live on other NFS hosts.
+if [[ ${1:-} == --check-stopped ]]; then
+    command -v tmux >/dev/null || { echo "tmux unavailable" >&2; exit 1; }
+    shift
+    for prefix in "$@"; do
+        [[ "$prefix" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 1
+        while IFS= read -r session; do
+            if [[ "$session" == "$prefix"-* ]]; then
+                echo "Error: $session is still active on $(hostname)" >&2
+                exit 1
+            fi
+        done < <(tmux list-sessions -F '#S' 2>/dev/null || true)
+    done
+    exit 0
+fi
+
 # Internal stop entry point used by close_remote.sh.
 if [[ ${1:-} == --stop ]]; then
 	base="$2"
 	[[ "$base" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 1
 	while IFS= read -r session; do
-		if [[ "$session" == "$base"-part* ]]; then
-			tmux send-keys -t "=$session" C-c
-			echo "Interrupted $session"
+		if [[ "$session" == "$base"-part* || "$session" == "$base"-control-part* || "$session" == "$base"-position-cost-part* ]]; then
+            # send-keys expects a pane target, not an exact session target.
+            # Resolve stable %pane IDs first (session names may contain dots).
+            panes="$(tmux list-panes -s -t "=$session" -F '#{pane_id}')"
+            while IFS= read -r pane; do
+                [[ -n "$pane" ]] || continue
+                tmux send-keys -t "$pane" C-c
+                echo "Interrupted $session pane $pane"
+            done <<< "$panes"
 		fi
 	done < <(tmux list-sessions -F '#S' 2>/dev/null || true)
 	exit 0
 fi
 
 if [[ $# -lt 2 ]]; then
-	echo "Usage: $0 <seed> <learning-rate> [--continue] [--name NAME] [--config FILE] [--resume MODEL] [--timesteps N] [--n-envs N] [--python PATH] [--dry-run]" >&2
+	echo "Usage: $0 <seed> <learning-rate> [--continue] [--fork-from RUN_NAME] [--branch-point NAME] [--checkpoint-steps N] [--name NAME] [--config FILE] [--resume MODEL] [--timesteps N] [--n-envs N] [--python PATH] [--dry-run]" >&2
 	exit 1
 fi
 seed="$1"
@@ -48,6 +70,9 @@ name="$(run_name "$seed" "$rate")"
 python="${remote_python:-$project_dir/.venv/bin/python}"
 dry_run=false
 continuing=false
+fork_from=""
+branch_point="position-cost-v1"
+checkpoint_steps=""
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 	--dry-run)
@@ -56,11 +81,12 @@ while [[ $# -gt 0 ]]; do
 	--continue)
 		continuing=true; shift
 		;;
-	--name | --config | --resume | --timesteps | --n-envs | --python)
+	--name | --config | --resume | --timesteps | --n-envs | --python | --fork-from | --branch-point | --checkpoint-steps)
 		if [[ $# -lt 2 ]]; then
 			echo "Missing value for $1" >&2; exit 1
 		fi
 		case "$1" in
+		--fork-from) fork_from="$2" ;; --branch-point) branch_point="$2" ;; --checkpoint-steps) checkpoint_steps="$2" ;;
 		--name) name="$2" ;; --config) config_file="$2" ;;
 		--resume) bootstrap_checkpoint="$2" ;; --timesteps) total_timesteps="$2" ;;
 		--n-envs) n_envs="$2" ;; --python) python="$2" ;;
@@ -77,6 +103,29 @@ if [[ ! "$seed" =~ ^[0-9]+$ || ! "$rate" =~ ^0\.[0-9]*[1-9][0-9]*$ || ! "$name" 
 	exit 1
 fi
 cd "$project_dir"
+if [[ -n "$fork_from" ]]; then
+    if "$continuing" || [[ ! "$fork_from" =~ ^[a-zA-Z0-9_-]+$ || ! "$branch_point" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+        echo "Error: invalid fork source/point or incompatible --continue." >&2; exit 1
+    fi
+    if [[ -n "$checkpoint_steps" && ! "$checkpoint_steps" =~ ^[1-9][0-9]*$ ]]; then
+        echo "Error: checkpoint steps must be positive." >&2; exit 1
+    fi
+    if "$dry_run"; then
+        bootstrap_checkpoint="$project_dir/runs/$fork_from/branch-points/$branch_point/model.zip"
+    else
+        # Never snapshot a policy while its source job is still training.
+        while IFS= read -r session; do
+            if [[ "$session" == "$fork_from"-part* || "$session" == "$fork_from"-control-part* || "$session" == "$fork_from"-position-cost-part* ]]; then
+                echo "Error: source $session is still running; stop it before branching." >&2; exit 1
+            fi
+        done < <(tmux list-sessions -F '#S' 2>/dev/null || true)
+        snapshot=("$python" -m pystk2_project.training.branch --source "$project_dir/runs/$fork_from" --point "$branch_point")
+        if [[ -n "$checkpoint_steps" ]]; then snapshot+=(--steps "$checkpoint_steps"); fi
+        bootstrap_checkpoint="$("${snapshot[@]}")"
+    fi
+elif [[ -n "$checkpoint_steps" ]]; then
+    echo "Error: --checkpoint-steps requires --fork-from." >&2; exit 1
+fi
 base_name="$name"
 base_dir="$project_dir/runs/$base_name"
 part=1

@@ -43,12 +43,19 @@ def load_config(path):
         "time_penalty",
         "finish_bonus",
         "placement_bonus",
+        "position_time_costs",
     }:
         raise ValueError("Unknown reward settings")
     if not isinstance(reward.get("enabled", False), bool):
         raise ValueError("reward.enabled must be a boolean")
+    costs = reward.get("position_time_costs")
+    if costs is not None and (
+        not isinstance(costs, list) or len(costs) != config["environment"]["num_kart"]
+        or any(not isinstance(x, (int, float)) or not math.isfinite(x) or x <= 0 for x in costs)
+    ):
+        raise ValueError("reward.position_time_costs must contain one positive finite cost per kart")
     for key, value in reward.items():
-        if key != "enabled" and (not math.isfinite(value) or value < 0):
+        if key not in ("enabled", "position_time_costs") and (not math.isfinite(value) or value < 0):
             raise ValueError(f"reward.{key} must be finite and nonnegative")
     for key in ("eval_episodes", "eval_freq", "checkpoint_freq"):
         if run[key] < 1:

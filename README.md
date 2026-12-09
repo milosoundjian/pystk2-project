@@ -464,3 +464,39 @@ bash remote_scripts/continue_remote.sh 500000
 
 The scripts use numbered parts, detached tmux sessions, per-job logs and duplicate
 launch protection. They do not provision environments or copy source automatically.
+
+### Position-dependent time-cost experiment
+
+`configs/ppo-all-tracks-position-cost.toml` replaces the flat time cost with
+0.05/0.10/0.15/0.20 per step in first/second/third/fourth place. It keeps all other
+training settings and finish bonuses unchanged. Remote reward branches preserve
+the original runs and share a frozen source checkpoint and normalization files:
+
+```sh
+bash remote_scripts/continue_remote.sh 500000 --branch control
+# Once the control jobs finish:
+bash remote_scripts/continue_remote.sh 500000 --branch position-cost
+```
+
+See [the branch workflow](remote_scripts/README.md#compare-a-position-dependent-reward-against-the-current-reward)
+for stopping/syncing, selecting a common source step, later branch continuations,
+and evaluating both reward variants with the same validation benchmark.
+
+### Parallel reward ablation
+
+`remote_scripts/launch_reward_sweep.sh` runs control, mild position cost, and
+strong position cost on four matched seeds each (12 machines). Learning rate
+is fixed at 0.0002, every run uses all tracks, and each seed's three variants
+share one frozen original policy/statistics pair. Default budget is 500,000
+additional steps. Original runs are preserved.
+
+After stopping the old sweep and syncing the updated source/config/scripts:
+
+```sh
+bash remote_scripts/launch_reward_sweep.sh --dry-run
+bash remote_scripts/launch_reward_sweep.sh
+```
+
+See [the reward-sweep workflow](remote_scripts/README.md)
+for the stop/sync commands, source selection, later continuation, and common
+validation benchmark.

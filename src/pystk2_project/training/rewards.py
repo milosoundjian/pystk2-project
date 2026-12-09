@@ -1,5 +1,7 @@
 """Training reward that favors progress and fast, well-placed finishes."""
 
+import math
+
 import gymnasium as gym
 
 
@@ -12,6 +14,7 @@ class RacingReward(gym.Wrapper):
         finish_bonus=100.0,
         placement_bonus=50.0,
         num_kart=4,
+        position_time_costs=None,
     ):
         super().__init__(env)
         self.progress_scale = progress_scale
@@ -19,6 +22,12 @@ class RacingReward(gym.Wrapper):
         self.finish_bonus = finish_bonus
         self.placement_bonus = placement_bonus
         self.num_kart = num_kart
+        self.position_time_costs = position_time_costs
+        if position_time_costs is not None:
+            if len(position_time_costs) != num_kart or any(
+                not math.isfinite(cost) or cost <= 0 for cost in position_time_costs
+            ):
+                raise ValueError("position_time_costs must contain one positive finite cost per kart")
 
     def reset(self, **kwargs):
         observation, info = self.env.reset(**kwargs)
@@ -29,8 +38,14 @@ class RacingReward(gym.Wrapper):
     def step(self, action):
         observation, original, terminated, truncated, info = self.env.step(action)
         distance = float(info["distance"])
+        cost = self.time_penalty
+        if self.position_time_costs is not None:
+            position = int(info["position"])
+            if not 1 <= position <= self.num_kart:
+                raise ValueError(f"Invalid race position: {position}")
+            cost = self.position_time_costs[position - 1]
         reward = (
-            self.progress_scale * (distance - self.last_distance) - self.time_penalty
+            self.progress_scale * (distance - self.last_distance) - cost
         )
         self.last_distance = distance
         if terminated:
@@ -38,5 +53,5 @@ class RacingReward(gym.Wrapper):
             reward += self.finish_bonus + self.placement_bonus * (
                 self.num_kart - position
             )
-        info = {**info, "original_reward": float(original)}
+        info = {**info, "original_reward": float(original), "time_cost": float(cost)}
         return observation, reward, terminated, truncated, info

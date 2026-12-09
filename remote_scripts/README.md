@@ -184,3 +184,215 @@ uv run python -m pystk2_project.training.compare reports/*.json
 
 Retrieve the winning checkpoint with its matching `.normalization.npz`,
 configuration and metadata. No weight averaging is performed.
+
+## Compare a position-dependent reward against the current reward
+
+The existing `configs/ppo-all-tracks.toml` remains the control. The new
+`configs/ppo-all-tracks-position-cost.toml` changes only the time cost:
+`[0.05, 0.10, 0.15, 0.20]` for first through fourth place, replacing the flat
+`0.1`. Progress reward, finish bonuses, learning rates, seeds and all-track
+coverage remain unchanged. Every step still costs reward.
+
+The new branch commands freeze each source policy and its matching normalization
+statistics under `runs/<source-job>/branch-points/position-cost-v1/`. Both reward
+branches reuse these exact files, verified by checksums. Original run files are
+preserved. These scripts do not stop active sources automatically.
+
+### Stop, sync, then branch
+
+When ready, stop the original jobs with your current local stop script:
+
+```sh
+bash remote_scripts/close_remote.sh
+```
+
+Wait for the original tmux sessions to exit. Then copy the updated implementation:
+
+```sh
+rsync -av src configs remote_scripts \
+  ppti-14-302-01:/Vrac/21500050/pystk2-project/
+```
+
+Keep the original `experiment_name` in `remote_config.sh` (or use the same
+`PYSTK_EXPERIMENT_NAME` override) so the commands find the existing source jobs.
+No environment/dependency update is required for this reward change.
+
+For an unchanged-reward control continuation:
+
+```sh
+bash remote_scripts/continue_remote.sh 500000 --branch control --dry-run
+bash remote_scripts/continue_remote.sh 500000 --branch control
+```
+
+After the control jobs finish, run the new-reward continuation:
+
+```sh
+bash remote_scripts/continue_remote.sh 500000 --branch position-cost --dry-run
+bash remote_scripts/continue_remote.sh 500000 --branch position-cost
+```
+
+You may run the position-cost branch first instead. Both start from the same
+frozen source, not from one another. Only run one branch at a time on each
+machine; the script checks for active source/sibling jobs before creating a
+branch. Outputs are separate:
+
+```text
+runs/<original-job>/part-1/                       # Preserved original
+runs/<original-job>/branch-points/position-cost-v1/
+    model.zip
+    model.normalization.npz
+    manifest.json                               # Source path, steps, hashes
+runs/<original-job>-control/part-1/              # Flat-cost continuation
+runs/<original-job>-position-cost/part-1/        # New-cost continuation
+```
+
+By default, the first branch freezes the latest source part's final model, or
+its latest periodic checkpoint after interruption. To give every seed the same
+starting step budget, add `--checkpoint-steps N` to both branch commands, using
+an exact periodic checkpoint that exists on **every** machine. For example,
+`--checkpoint-steps 750000` requires `ppo_750000_steps.zip` and its statistics.
+There is no silent fallback to another step. A frozen point cannot be changed;
+use `--branch-point ANOTHER_NAME` for a new snapshot experiment, together with a
+new output identity if the destination branch already exists.
+
+To add more steps to an already-created reward branch:
+
+```sh
+bash remote_scripts/continue_remote.sh 500000 \
+  --branch position-cost --existing-branch
+```
+
+This resumes that branch's latest part rather than returning to the frozen
+original. Omitting `--existing-branch` deliberately refuses to overwrite an
+already-created branch. The unqualified `continue_remote.sh 500000` still
+continues the original sweep with its original reward.
+
+### Use the same evaluation reward for both branches
+
+Training returns differ by construction, so do not compare their reward curves
+as if they were the same score. Compare completion, placement and normalized
+completion time. For external validation, evaluate **both** using the same
+control benchmark config (`configs/ppo-all-tracks.toml`), regardless of their
+training reward:
+
+```sh
+uv run python -m pystk2_project.training.evaluate \
+  --config configs/ppo-all-tracks.toml \
+  --model runs/all-tracks-v1-lr0p0001-seed1-position-cost/part-1/best/best_model.zip \
+  --split validation --episodes 10 \
+  --output reports/lr1e4-seed1-position-cost.json
+```
+
+Repeat with the `-control/` path and another report name. The comparator can then
+rank them using an identical benchmark protocol. If you evaluate each with its
+own reward config, the protocol fingerprints differ and comparison is rejected.
+`race/mean_time_cost` shows the average charged cost during training. Inference
+and model export need no reward wrapper; normalization and recovery settings
+remain paired with each policy as before.
+
+## Twelve-machine reward ablation: three rewards × four matched seeds
+
+`reward_sweep_config.sh` defines a separate sweep without changing the original
+`remote_config.sh` or its stop commands:
+
+| Machines | Reward | Training seeds | Learning rate |
+| --- | --- | --- | --- |
+| 01–04 | Control: flat 0.10 time cost | 1–4 | 0.0002 |
+| 05–08 | Mild: 0.075 / 0.10 / 0.125 / 0.15 | 1–4 | 0.0002 |
+| 09–12 | Strong: 0.05 / 0.10 / 0.15 / 0.20 | 1–4 | 0.0002 |
+
+All jobs train on all tracks, with 500,000 **additional** steps. Progress reward,
+finish bonuses, recovery, PPO settings, and evaluation stay the same. A seed's
+three variants all resume the same original `0.0002` policy for that seed;
+they do not start from the policy previously trained on their destination host.
+This preserves four matched replicates while keeping learning rate fixed.
+
+### Stop the original sweep, update, and launch the reward sweep
+
+From the local repository, stop the currently configured original jobs:
+
+```sh
+bash remote_scripts/close_remote.sh
+```
+
+Wait for their tmux sessions to exit before updating shared source files:
+
+```sh
+rsync -av src configs remote_scripts \
+  ppti-14-302-01:/Vrac/21500050/pystk2-project/
+
+bash remote_scripts/launch_reward_sweep.sh --dry-run
+bash remote_scripts/launch_reward_sweep.sh
+```
+
+No dependency/environment change is required. The initial reward-sweep launcher
+checks every original host for active source/reward sessions and aborts if a host
+is unreachable or any matching job is running. It then freezes and validates all
+four source checkpoint/statistics pairs before launching any training jobs.
+Files are shared through the configured NFS project directory.
+
+Defaults assume the original sweep is named `all-tracks-v1`, with source jobs
+such as `all-tracks-v1-lr0p0002-seed1`. If you used a different original experiment
+name, use the matching name for stopping and source discovery:
+
+```sh
+PYSTK_EXPERIMENT_NAME=YOUR_ORIGINAL_NAME bash remote_scripts/close_remote.sh
+PYSTK_SOURCE_EXPERIMENT_NAME=YOUR_ORIGINAL_NAME \
+  bash remote_scripts/launch_reward_sweep.sh
+```
+
+By default, the launcher freezes the latest available original checkpoint per
+seed under the separate branch point `reward-ablation-v1`. Those four starting
+points can differ in training step count, but all three rewards for a given seed
+share exactly the same files. To use one common starting step across all four
+seeds, specify an existing periodic checkpoint on every source:
+
+```sh
+bash remote_scripts/launch_reward_sweep.sh --checkpoint-steps 750000
+```
+
+There is no silent fallback to a different step. Frozen branch points cannot be
+changed: choose another `PYSTK_REWARD_BRANCH_POINT` and a new
+`PYSTK_REWARD_EXPERIMENT_NAME` for a different source experiment. The launcher
+uses the original policies by default, not earlier position-cost continuations.
+`source_run_suffix` is available in `reward_sweep_config.sh` for an explicit
+alternative, but should stay empty for this ablation.
+
+Outputs are separated by variant and seed, for example:
+
+```text
+runs/reward-ablation-v1-control-lr0p0002-seed1/part-1/
+runs/reward-ablation-v1-mild-lr0p0002-seed1/part-1/
+runs/reward-ablation-v1-strong-lr0p0002-seed1/part-1/
+```
+
+Use these scripts for later reward-sweep operations:
+
+```sh
+# Stop only the new reward-sweep jobs:
+bash remote_scripts/close_reward_sweep.sh
+
+# After they finish/stop, continue each variant from its own latest policy:
+bash remote_scripts/launch_reward_sweep.sh --continue --timesteps 500000
+```
+
+The original `close_remote.sh` and `continue_remote.sh` still address the old
+learning-rate/seed sweep. Use the new reward-specific scripts for the new jobs.
+
+### Compare outcomes
+
+Evaluate all candidates with **the same** `configs/ppo-all-tracks.toml` validation
+benchmark, not their different training-reward files. For example:
+
+```sh
+uv run python -m pystk2_project.training.evaluate \
+  --config configs/ppo-all-tracks.toml \
+  --model runs/reward-ablation-v1-mild-lr0p0002-seed1/part-1/best/best_model.zip \
+  --split validation --episodes 10 \
+  --output reports/mild-seed1.json
+```
+
+Repeat for all 12 candidates, then use `training.compare` as above. Inspect the
+paired seed results and per-track finish/position/speed metrics; do not select a
+reward solely because its training-return scale is larger. Neither the old runs
+nor their checkpoint files are overwritten, and no policy weights are averaged.

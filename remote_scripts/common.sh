@@ -41,8 +41,12 @@ validate_config() {
 		fi
 		for ((j = 0; j < i; j++)); do
 			if [[ "${seeds[$i]}" == "${seeds[$j]}" && "${learning_rates[$i]}" == "${learning_rates[$j]}" ]]; then
-				echo "Error: duplicate seed/rate pair would share an output directory." >&2
-				return 1
+                if declare -p reward_variants >/dev/null 2>&1 && [[ "${reward_variants[$i]}" != "${reward_variants[$j]}" ]]; then
+                    : # Separate reward identities may share a seed/rate pair.
+                else
+                    echo "Error: duplicate seed/rate pair would share an output directory." >&2
+                    return 1
+                fi
 			fi
 			if [[ "${machines[$i]}" == "${machines[$j]}" ]]; then
 				echo "Error: this sweep expects one run per machine." >&2
