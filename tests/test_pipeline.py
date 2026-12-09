@@ -43,6 +43,33 @@ class ToyRace(gym.Env):
 
 
 class PipelineTests(unittest.TestCase):
+    def test_long_track_names_dump_to_tensorboard_without_console_collision(self):
+        import io
+        from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
+        from stable_baselines3.common.logger import Logger, HumanOutputFormat, TensorBoardOutputFormat
+        from pystk2_project.training.metrics import LogRaceMetrics
+        with tempfile.TemporaryDirectory() as tmp:
+            console = io.StringIO()
+            logger = Logger(tmp, [HumanOutputFormat(console), TensorBoardOutputFormat(tmp)])
+            model = Mock(); model.logger = logger
+            callback = LogRaceMetrics(); callback.model = model
+            callback.locals = {"infos": [{"race_metrics": {
+                "track": "gran_paradiso_island", "episode_steps": 400,
+                "finished": 1., "final_position": 2., "fire_fraction": .2,
+            }}]}
+            callback._on_step()
+            logger.record("tracks/eval/gran_paradiso_island/finish_rate", 1., exclude=("stdout", "log"))
+            logger.record("tracks/eval/gran_paradiso_island/final_position", 2., exclude=("stdout", "log"))
+            logger.dump(400)
+            logger.close()
+            self.assertNotIn("gran_paradiso_island", console.getvalue())
+            events = EventAccumulator(tmp); events.Reload()
+            tags = events.Tags()["scalars"]
+            self.assertIn("tracks/train/gran_paradiso_island/finished", tags)
+            self.assertIn("coverage/train/gran_paradiso_island/episodes", tags)
+            self.assertIn("tracks/eval/gran_paradiso_island/finish_rate", tags)
+
+
     def test_fresh_training_can_skip_initial_evaluation(self):
         from pystk2_project.training.metrics import RaceEvalCallback
 

@@ -95,16 +95,16 @@ class LogRaceMetrics(BaseCallback):
                     self.track_steps.get(track, 0) + metrics["episode_steps"]
                 )
                 self.logger.record(
-                    f"coverage/train/{track}/episodes", self.track_episodes[track]
+                    f"coverage/train/{track}/episodes", self.track_episodes[track], exclude=("stdout", "log")
                 )
                 self.logger.record(
-                    f"coverage/train/{track}/steps", self.track_steps[track]
+                    f"coverage/train/{track}/steps", self.track_steps[track], exclude=("stdout", "log")
                 )
             for key, value in metrics.items():
                 if isinstance(value, (int, float)):
                     self.logger.record_mean(f"race/{key}", value)
                     if track:
-                        self.logger.record_mean(f"tracks/train/{track}/{key}", value)
+                        self.logger.record_mean(f"tracks/train/{track}/{key}", value, exclude=("stdout", "log"))
         return True
 
 
@@ -204,7 +204,7 @@ class RaceEvalCallback(EvalCallback):
         for track, row in result["per_track"].items():
             for key, value in row.items():
                 if value is not None:
-                    self.logger.record(f"tracks/eval/{track}/{key}", value)
+                    self.logger.record(f"tracks/eval/{track}/{key}", value, exclude=("stdout", "log"))
         self.logger.record("eval/final_position", result["summary"]["mean_position"])
         self.logger.record("eval/finish_rate", result["summary"]["finish_rate"])
         if self.log_path:
