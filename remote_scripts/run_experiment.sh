@@ -10,17 +10,19 @@ if [[ ${1:-} == --execute ]]; then
 	log_file="$2"
 	status_file="$3"
 	shift 3
-	exec >>"$log_file" 2>&1
-	echo "Started $(date -u '+%Y-%m-%dT%H:%M:%SZ') on $(hostname)"
-	printf 'Command: '
-	printf '%q ' "$@"
-	printf '\n'
-	set +e
-	"$@"
-	result=$?
-	printf '%s\n' "$result" >"$status_file"
-	echo "Finished $(date -u '+%Y-%m-%dT%H:%M:%SZ'), exit status $result"
-	exit "$result"
+    # Show output in the attached pane as well as the persistent log.
+    set +e
+    (
+        echo "Started $(date -u '+%Y-%m-%dT%H:%M:%SZ') on $(hostname)"
+        printf 'Command: '; printf '%q ' "$@"; printf '\n'
+        "$@"
+        result=$?
+        echo "Finished $(date -u '+%Y-%m-%dT%H:%M:%SZ'), exit status $result"
+        exit "$result"
+    ) 2>&1 | tee -a "$log_file"
+    result=${PIPESTATUS[0]}
+    printf '%s\n' "$result" > "$status_file"
+    exit "$result"
 fi
 
 # Internal stop entry point used by close_remote.sh.

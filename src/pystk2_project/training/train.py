@@ -11,6 +11,7 @@ from importlib.metadata import version
 from datetime import datetime
 from pathlib import Path
 
+import torch
 import stable_baselines3
 from stable_baselines3 import PPO
 
@@ -25,13 +26,25 @@ def main():
     parser.add_argument("--config", type=Path, default=Path("configs/ppo.toml"))
     parser.add_argument("--run-dir", type=Path)
     parser.add_argument("--resume", type=Path, help="PPO checkpoint to continue")
-    parser.add_argument("--seed", type=int, help="Training seed; evaluation seeds stay fixed")
-    parser.add_argument("--learning-rate", type=float, help="Override PPO learning rate")
-    parser.add_argument("--n-envs", type=int, help="Independent race workers on this machine")
+    parser.add_argument(
+        "--seed", type=int, help="Training seed; evaluation seeds stay fixed"
+    )
+    parser.add_argument(
+        "--learning-rate", type=float, help="Override PPO learning rate"
+    )
+    parser.add_argument(
+        "--n-envs", type=int, help="Independent race workers on this machine"
+    )
     parser.add_argument("--timesteps", type=int, help="Override the training budget")
     args = parser.parse_args()
     config = load_config(args.config)
     run = config["run"]
+    threads = run.get("torch_threads", 1)
+    if type(threads) is not int or threads < 1:
+        parser.error("run.torch_threads must be a positive integer")
+    torch.set_num_threads(threads)
+    run["torch_threads"] = threads
+    print(f"[setup] PyTorch threads={threads}; preparing training", flush=True)
     if args.seed is not None:
         run["seed"] = args.seed
     if args.learning_rate is not None:
@@ -60,13 +73,21 @@ def main():
                 "python": sys.version,
                 "platform": platform.platform(),
                 "hostname": socket.gethostname(),
-                "source_sha256": hashlib.sha256(b"".join(
-                    path.read_bytes() for path in sorted(Path(__file__).parents[1].rglob("*.py"))
-                )).hexdigest(),
-                "resume_sha256": hashlib.sha256(args.resume.read_bytes()).hexdigest() if args.resume else None,
+                "source_sha256": hashlib.sha256(
+                    b"".join(
+                        path.read_bytes()
+                        for path in sorted(Path(__file__).parents[1].rglob("*.py"))
+                    )
+                ).hexdigest(),
+                "resume_sha256": hashlib.sha256(args.resume.read_bytes()).hexdigest()
+                if args.resume
+                else None,
                 "resume_normalization_sha256": hashlib.sha256(
-                    args.resume.with_suffix(".normalization.npz").read_bytes()).hexdigest()
-                    if args.resume and args.resume.with_suffix(".normalization.npz").is_file() else None,
+                    args.resume.with_suffix(".normalization.npz").read_bytes()
+                ).hexdigest()
+                if args.resume
+                and args.resume.with_suffix(".normalization.npz").is_file()
+                else None,
                 "resume": str(args.resume) if args.resume else None,
             },
             indent=2,
@@ -84,10 +105,19 @@ def main():
             raise ValueError(
                 "Resume preprocessing/action settings differ; start a fresh run or use the original settings"
             )
+    print(f"[setup] Creating {run['n_envs']} training race worker(s)", flush=True)
     env = make_vec_env(
-        config["environment"], run["n_envs"], run["seed"], settings["driving_only"], settings["disable_rescue"], settings.get("recovery"), reward=config.get("reward")
+        config["environment"],
+        run["n_envs"],
+        run["seed"],
+        settings["driving_only"],
+        settings["disable_rescue"],
+        settings.get("recovery"),
+        reward=config.get("reward"),
     )
-    (output / "train_tracks.json").write_text(json.dumps(env.env_method("available_tracks")[0], indent=2) + "\n")
+    (output / "train_tracks.json").write_text(
+        json.dumps(env.env_method("available_tracks")[0], indent=2) + "\n"
+    )
     if settings["normalize"]:
         env = normalize_env(env, model=resumed, model_path=args.resume)
     evaluation = None
@@ -97,10 +127,19 @@ def main():
         if "tracks" in eval_options:
             eval_settings.pop("track", None)
             eval_settings["tracks"] = eval_options["tracks"]
+        print("[setup] Creating evaluation race worker", flush=True)
         evaluation = make_vec_env(
-            eval_settings, 1, run.get("eval_seed", 10042), settings["driving_only"], settings["disable_rescue"], settings.get("recovery"), reward=config.get("reward")
+            eval_settings,
+            1,
+            run.get("eval_seed", 10042),
+            settings["driving_only"],
+            settings["disable_rescue"],
+            settings.get("recovery"),
+            reward=config.get("reward"),
         )
-        (output / "eval_tracks.json").write_text(json.dumps(evaluation.env_method("available_tracks")[0], indent=2) + "\n")
+        (output / "eval_tracks.json").write_text(
+            json.dumps(evaluation.env_method("available_tracks")[0], indent=2) + "\n"
+        )
         if settings["normalize"]:
             evaluation = normalize_env(evaluation, training=False)
         callbacks = [
@@ -120,10 +159,23 @@ def main():
                 evaluation_seed=run.get("eval_seed", 10042),
                 tracks=eval_options.get("tracks"),
                 episodes_per_track=eval_options.get("episodes_per_track"),
+                evaluate_at_start=args.resume is not None,
             ),
         ]
+        print(
+            "[setup] Loading checkpoint"
+            if args.resume
+            else "[setup] Creating fresh PPO policy",
+            flush=True,
+        )
         if args.resume:
-            model = PPO.load(args.resume, env=env, device=run["device"], seed=run["seed"], **config["ppo"])
+            model = PPO.load(
+                args.resume,
+                env=env,
+                device=run["device"],
+                seed=run["seed"],
+                **config["ppo"],
+            )
             model.tensorboard_log = str(output / "tensorboard")
             # Old returns use a different reward; do not mix them into new logs.
             model.ep_info_buffer = None
@@ -139,6 +191,10 @@ def main():
                 **config["ppo"],
             )
         model._pystk_settings = settings
+        print(
+            f"[training] Starting {run['total_timesteps']} additional steps; evaluation every {run['eval_freq']} steps",
+            flush=True,
+        )
         model.learn(
             total_timesteps=run["total_timesteps"],
             callback=callbacks,

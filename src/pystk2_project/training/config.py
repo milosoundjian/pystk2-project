@@ -30,12 +30,20 @@ def load_config(path):
         if not isinstance(recovery.get("enabled", False), bool):
             raise ValueError("recovery.enabled must be a boolean")
         for key in ("stuck_steps", "cooldown_steps"):
-            if key in recovery and (type(recovery[key]) is not int or recovery[key] < 1):
+            if key in recovery and (
+                type(recovery[key]) is not int or recovery[key] < 1
+            ):
                 raise ValueError(f"recovery.{key} must be a positive integer")
         if recovery.get("min_progress", 1.0) <= 0:
             raise ValueError("recovery.min_progress must be positive")
     reward = config.get("reward", {})
-    if set(reward) - {"enabled", "progress_scale", "time_penalty", "finish_bonus", "placement_bonus"}:
+    if set(reward) - {
+        "enabled",
+        "progress_scale",
+        "time_penalty",
+        "finish_bonus",
+        "placement_bonus",
+    }:
         raise ValueError("Unknown reward settings")
     if not isinstance(reward.get("enabled", False), bool):
         raise ValueError("reward.enabled must be a boolean")
@@ -48,11 +56,20 @@ def load_config(path):
     environment = config["environment"]
     if "track" in environment and "tracks" in environment:
         raise ValueError("Set environment.track or environment.tracks, not both")
+
     def check_tracks(value):
         if value == "all":
             return
-        if not isinstance(value, list) or not value or any(not isinstance(x, str) or not x for x in value) or len(set(value)) != len(value):
-            raise ValueError("tracks must be 'all' or a nonempty list of unique track names")
+        if (
+            not isinstance(value, list)
+            or not value
+            or any(not isinstance(x, str) or not x for x in value)
+            or len(set(value)) != len(value)
+        ):
+            raise ValueError(
+                "tracks must be 'all' or a nonempty list of unique track names"
+            )
+
     if "tracks" in environment:
         check_tracks(environment["tracks"])
     evaluation = config.get("evaluation", {})

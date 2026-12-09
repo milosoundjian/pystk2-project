@@ -13,7 +13,11 @@ import gymnasium as gym
 import numpy as np
 from stable_baselines3 import PPO
 
-from pystk2_project.observations import NumericObservations, DrivingActions, DisableRescue
+from pystk2_project.observations import (
+    NumericObservations,
+    DrivingActions,
+    DisableRescue,
+)
 from pystk2_project.actors import make_ppo_actor
 from pystk2_project.training.normalization import normalize_env, save_stats
 from stable_baselines3.common.vec_env import DummyVecEnv
@@ -39,8 +43,22 @@ class ToyRace(gym.Env):
 
 
 class PipelineTests(unittest.TestCase):
+    def test_fresh_training_can_skip_initial_evaluation(self):
+        from pystk2_project.training.metrics import RaceEvalCallback
+
+        callback = RaceEvalCallback(
+            NumericObservations(ToyRace()), evaluate_at_start=False
+        )
+        callback._evaluate_races = Mock()
+        callback._on_training_start()
+        callback._evaluate_races.assert_not_called()
+        callback.evaluate_at_start = True
+        callback._on_training_start()
+        callback._evaluate_races.assert_called_once()
+
     def test_track_sampling_is_balanced_seeded_and_forceable(self):
         from pystk2_project.training.tracks import TrackSampler
+
         base = ToyRace()
         base.TRACKS = ["a", "b", "c"]
         env = TrackSampler(base, "all")
@@ -58,70 +76,109 @@ class PipelineTests(unittest.TestCase):
 
     def test_track_aggregation_weights_tracks_equally(self):
         from pystk2_project.training.benchmark import aggregate_tracks, selection_score
+
         rows = {
-            "short": {"finish_rate": 1., "mean_position": 2.,
-                      "normalized_completion_steps": .4, "mean_reward": 10.},
-            "long": {"finish_rate": 0., "mean_position": 4.,
-                     "normalized_completion_steps": None, "mean_reward": 100.},
+            "short": {
+                "finish_rate": 1.0,
+                "mean_position": 2.0,
+                "normalized_completion_steps": 0.4,
+                "mean_reward": 10.0,
+            },
+            "long": {
+                "finish_rate": 0.0,
+                "mean_position": 4.0,
+                "normalized_completion_steps": None,
+                "mean_reward": 100.0,
+            },
         }
         summary = aggregate_tracks(rows)
-        self.assertEqual(selection_score(summary), (.5, -3., -.4))
+        self.assertEqual(selection_score(summary), (0.5, -3.0, -0.4))
 
     def test_remote_comparison_requires_matching_protocols(self):
         import json
         from pystk2_project.training.compare import rank_reports
+
         with tempfile.TemporaryDirectory() as tmp:
             paths = [Path(tmp) / "a.json", Path(tmp) / "b.json"]
             for i, path in enumerate(paths):
-                path.write_text(json.dumps({
-                    "protocol_sha256": "same", "model": str(i), "model_sha256": str(i),
-                    "summary": {"finish_rate": 1., "mean_position": 3. - i,
-                                "normalized_completion_steps": .5, "mean_reward": 1.},
-                }))
+                path.write_text(
+                    json.dumps(
+                        {
+                            "protocol_sha256": "same",
+                            "model": str(i),
+                            "model_sha256": str(i),
+                            "summary": {
+                                "finish_rate": 1.0,
+                                "mean_position": 3.0 - i,
+                                "normalized_completion_steps": 0.5,
+                                "mean_reward": 1.0,
+                            },
+                        }
+                    )
+                )
             self.assertEqual(rank_reports(paths)[0]["model"], "1")
-            data = json.loads(paths[1].read_text()); data["protocol_sha256"] = "different"
+            data = json.loads(paths[1].read_text())
+            data["protocol_sha256"] = "different"
             paths[1].write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError, "different benchmark"):
                 rank_reports(paths)
 
-
     def test_race_selection_prioritizes_finishing_then_position_then_speed(self):
         from pystk2_project.training.metrics import race_score
+
         def score(finished, position, steps):
-            return race_score([{"finished": finished, "final_position": position}], [steps])
+            return race_score(
+                [{"finished": finished, "final_position": position}], [steps]
+            )
+
         self.assertGreater(score(1, 4, 800), score(0, 1, 1500))
         self.assertGreater(score(1, 2, 800), score(1, 3, 300))
         self.assertGreater(score(1, 2, 300), score(1, 2, 800))
 
     def test_racing_reward_does_not_pay_for_waiting_in_third(self):
         from pystk2_project.training.rewards import RacingReward
+
         base = ToyRace()
-        base.step = lambda action: ({}, 0.65, False, False,
-                                    {"distance": 0.0, "position": 3})
+        base.step = lambda action: (
+            {},
+            0.65,
+            False,
+            False,
+            {"distance": 0.0, "position": 3},
+        )
         env = RacingReward(base)
         env.reset()
         self.assertAlmostEqual(env.step([0, 0])[1], -0.1)
-        base.step = lambda action: ({}, 20.0, True, False,
-                                    {"distance": 10.0, "position": 2})
+        base.step = lambda action: (
+            {},
+            20.0,
+            True,
+            False,
+            {"distance": 10.0, "position": 2},
+        )
         _, reward, terminated, _, info = env.step([0, 0])
         self.assertAlmostEqual(reward, 200.9)
         self.assertTrue(terminated)
         self.assertEqual(info["original_reward"], 20.0)
 
-
     def test_recovery_requires_stall_and_obeys_cooldown(self):
         from pystk2_project.observations import GatedRecovery
+
         base = ToyRace()
         base.action_space = gym.spaces.MultiDiscrete([5, 2, 2, 2, 2, 2, 7])
         base.observation_flattener = SimpleNamespace(
-            continuous_keys=["distance_down_track"], indices=[0, 3])
+            continuous_keys=["distance_down_track"], indices=[0, 3]
+        )
         env = GatedRecovery(base, stuck_steps=2, cooldown_steps=4)
         action = np.array([4, 1, 0, 1, 1, 1, 3])
+
         def observe(distance):
             env.observation({"continuous": np.array([distance, 0, 0])})
+
         observe(0)
         self.assertEqual(env.action(action)[5], 0)
-        observe(0); observe(0)
+        observe(0)
+        observe(0)
         np.testing.assert_array_equal(env.action(action), action)
         self.assertEqual(env.action(action)[5], 0)
         for _ in range(3):
@@ -135,15 +192,18 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(env.action(action)[5], 0)
         env.automatic = True
         env._clear()
-        no_request = action.copy(); no_request[5] = 0
-        observe(0); observe(0); observe(0)
+        no_request = action.copy()
+        no_request[5] = 0
+        observe(0)
+        observe(0)
+        observe(0)
         self.assertEqual(env.action(no_request)[5], 1)
         env.reset()
         self.assertEqual(env.action(no_request)[5], 0)
 
-
     def test_final_position_logged_only_at_episode_end(self):
         from pystk2_project.training.metrics import LogRaceMetrics, RaceEvalCallback
+
         logger = Mock()
         model = Mock()
         model.logger = logger
@@ -161,7 +221,6 @@ class PipelineTests(unittest.TestCase):
         training._on_step()
         logger.record_mean.assert_any_call("race/final_position", 3.0)
 
-
     def test_disable_rescue_preserves_other_controls(self):
         base = ToyRace()
         base.action_space = gym.spaces.MultiDiscrete([5, 2, 2, 2, 2, 2, 7])
@@ -170,7 +229,6 @@ class PipelineTests(unittest.TestCase):
         np.testing.assert_array_equal(env.action(action), [4, 1, 1, 1, 1, 0, 6])
         self.assertEqual(action[5], 1)
         self.assertEqual(env.action_space, base.action_space)
-
 
     def test_driving_actions_hold_buttons_off(self):
         base = ToyRace()
@@ -215,9 +273,11 @@ class PipelineTests(unittest.TestCase):
             )
             self.assertEqual(len(collect_files(output)), 6)
             # Test the actual local loader in a fresh process, including a hyphenated path.
-            subprocess.run([
-                sys.executable, "-c",
-                """
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    """
 import sys
 from pathlib import Path
 from stable_baselines3 import PPO
@@ -228,8 +288,11 @@ with (folder / "pystk_actor.pth").open("rb") as stream:
     model = PPO.load(stream)
 agent.get_actor(folder, model.observation_space, model.action_space)
 """,
-                str(output),
-            ], check=True, capture_output=True)
+                    str(output),
+                ],
+                check=True,
+                capture_output=True,
+            )
             actor = make_ppo_actor(output, env.observation_space, env.action_space)
             np.testing.assert_array_equal(actor(None, raw), expected)
             restored = normalize_env(

@@ -82,8 +82,6 @@ class DisableRescue(gym.ActionWrapper):
         return result
 
 
-
-
 class GatedRecovery(ActionObservationWrapper):
     """Permit a one-step rescue pulse only when stuck and outside cooldown.
 
@@ -91,8 +89,9 @@ class GatedRecovery(ActionObservationWrapper):
     platform's observation/action adapter, which never calls this wrapper's step.
     """
 
-    def __init__(self, env, stuck_steps=90, cooldown_steps=150,
-                 min_progress=1.0, automatic=False):
+    def __init__(
+        self, env, stuck_steps=90, cooldown_steps=150, min_progress=1.0, automatic=False
+    ):
         super().__init__(env)
         if stuck_steps < 1 or cooldown_steps < 1 or min_progress <= 0:
             raise ValueError("Recovery thresholds must be positive")

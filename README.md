@@ -84,8 +84,8 @@ from training. Evaluation uses deterministic policy actions against three AI
 opponents and reports episode rewards and lengths. It also reports per-episode progress, finish status, finishing position,
 maximum consecutive steps without forward progress, and button usage.
 It does not yet report lap times. During training, evaluation uses the training track configuration and the same
-fixed seed set each time. It runs before learning and every configured evaluation
-interval, using 20 episodes by default.
+fixed seed set each time. Resumed policies are evaluated before learning; fresh policies start updates
+immediately. Periodic evaluation runs at the configured interval.
 
 ### Watch the training evaluation environment
 
@@ -315,8 +315,9 @@ restored, but the learning-rate schedule uses the new configuration. The critic
 will need to adapt to the changed reward. Keep the original run for comparison.
 
 Checkpoint selection in `best/` is lexicographic: higher finish rate, then lower
-mean final position, then fewer mean steps among completed races. The starting
-policy is evaluated before updates, so it remains eligible.
+mean final position, then fewer mean steps among completed races. The resumed starting
+policy is evaluated before updates, so it remains eligible. Fresh random policies
+skip the initial benchmark and begin training immediately.
 `best/selection.json` describes the selected checkpoint and evaluation seed.
 `eval/completion_steps` reports the finished-episode mean length (simulation
 steps, not wall-clock seconds). No completion-time value is logged when no
@@ -339,9 +340,10 @@ This balances episodes, not simulation steps: longer tracks consume more steps.
 
 All machines use four karts, AI difficulty 2, the explicitly selected `tux` kart,
 the same reward, and checkpoint-compatible observation/action processing. Keep
-these settings identical when comparing learning rate and seed experiments. The
-initial evaluation may take a while because it runs every track before learning.
-Evaluation then runs every 100,000 training steps, with three episodes per track.
+these settings identical when comparing learning rate and seed experiments. Fresh policies begin learning immediately; resumed policies first run a baseline
+benchmark. Evaluation runs every 100,000 training steps, with three episodes per
+track, and prints track/episode progress. Small CPU policies use one PyTorch
+thread by default (`run.torch_threads`) to avoid excessive threading overhead.
 
 Independent runs are appropriate for a learning-rate/seed sweep. They do not
 synchronize weights or combine experience. Choose one validated winner; do not

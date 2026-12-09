@@ -1,7 +1,12 @@
 """Environment configuration and inference entry points shared with ML-Arena."""
 
 from .actors import make_ppo_actor
-from .observations import DisableRescue, DrivingActions, NumericObservations, GatedRecovery
+from .observations import (
+    DisableRescue,
+    DrivingActions,
+    NumericObservations,
+    GatedRecovery,
+)
 
 env_name = "supertuxkart/flattened_multidiscrete-v0"
 player_name = "PPO"
@@ -12,6 +17,7 @@ recovery = None
 
 def get_wrappers():
     from functools import partial
+
     wrappers = [NumericObservations]
     if recovery and recovery.get("enabled", False):
         options = {k: v for k, v in recovery.items() if k != "enabled"}

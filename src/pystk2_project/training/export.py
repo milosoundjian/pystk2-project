@@ -30,11 +30,15 @@ def main():
         shutil.copy2(source / name, args.output / name)
     participant = args.output / "pystk_actor.py"
     participant.write_text(
-        participant.read_text().replace(
+        participant.read_text()
+        .replace(
             "driving_only = False",
             f"driving_only = {settings.get('driving_only', False)!r}",
-        ).replace("disable_rescue = True",
-                  f"disable_rescue = {settings.get('disable_rescue', False)!r}")
+        )
+        .replace(
+            "disable_rescue = True",
+            f"disable_rescue = {settings.get('disable_rescue', False)!r}",
+        )
         .replace("recovery = None", f"recovery = {settings.get('recovery')!r}")
     )
     if settings.get("normalize", False):

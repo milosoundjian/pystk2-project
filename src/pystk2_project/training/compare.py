@@ -11,11 +11,22 @@ def rank_reports(paths):
     reports = [(Path(p), json.loads(Path(p).read_text())) for p in paths]
     signatures = {report["protocol_sha256"] for _, report in reports}
     if len(signatures) != 1:
-        raise ValueError("Reports use different benchmark protocols; re-evaluate with the same config, split, tracks and seeds")
-    ranked = sorted(reports, key=lambda row: selection_score(row[1]["summary"]), reverse=True)
-    return [{"rank": i + 1, "report": str(path), "model": report["model"],
-             "model_sha256": report["model_sha256"], **report["summary"]}
-            for i, (path, report) in enumerate(ranked)]
+        raise ValueError(
+            "Reports use different benchmark protocols; re-evaluate with the same config, split, tracks and seeds"
+        )
+    ranked = sorted(
+        reports, key=lambda row: selection_score(row[1]["summary"]), reverse=True
+    )
+    return [
+        {
+            "rank": i + 1,
+            "report": str(path),
+            "model": report["model"],
+            "model_sha256": report["model_sha256"],
+            **report["summary"],
+        }
+        for i, (path, report) in enumerate(ranked)
+    ]
 
 
 def main():

@@ -4,7 +4,8 @@ These scripts start one independent all-track PPO run on each configured PPTI
 machine. They use SSH and detached tmux sessions; closing your local terminal
 does not stop the jobs. They do not synchronize weights between machines.
 
-The current sweep is defined in `remote_config.sh`:
+The sweep template is defined in `remote_config.sh` (only uncommented machines,
+seeds and learning rates are launched):
 
 - Shared project: `/Vrac/21500050/pystk2-project`.
 - Machines `ppti-14-302-01` through `ppti-14-302-12`.
@@ -76,7 +77,11 @@ runs/remote_logs/
 The tmux session for this example is `all-tracks-v1-lr0p0001-seed1-part1`.
 The `.exit` file is written when the job ends: `0` means success. Abrupt machine
 shutdown or forced termination may prevent it from being written. The launcher
-prints every session name and log path. Logs are unbuffered.
+prints every session name and log path. Output is unbuffered and shown in both
+the attached tmux pane and the log. Fresh jobs start PPO updates immediately;
+resumed jobs first evaluate their starting policy. Setup and evaluation messages
+show activity even before a rollout summary appears. The all-track config uses
+one PyTorch CPU thread for the small policy network.
 
 On the corresponding remote machine:
 
