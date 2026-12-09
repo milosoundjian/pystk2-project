@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$script_dir/common.sh"
+project_dir="$(cd "$script_dir/.." && pwd)"
+
+# Internal tmux entry point: retain the exit status even when tmux closes.
+if [[ ${1:-} == --execute ]]; then
+	log_file="$2"
+	status_file="$3"
+	shift 3
+	exec >>"$log_file" 2>&1
+	echo "Started $(date -u '+%Y-%m-%dT%H:%M:%SZ') on $(hostname)"
+	printf 'Command: '
+	printf '%q ' "$@"
+	printf '\n'
+	set +e
+	"$@"
+	result=$?
+	printf '%s\n' "$result" >"$status_file"
+	echo "Finished $(date -u '+%Y-%m-%dT%H:%M:%SZ'), exit status $result"
+	exit "$result"
+fi
+
+# Internal stop entry point used by close_remote.sh.
+if [[ ${1:-} == --stop ]]; then
+	base="$2"
+	[[ "$base" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 1
+	while IFS= read -r session; do
+		if [[ "$session" == "$base"-part* ]]; then
+			tmux send-keys -t "=$session" C-c
+			echo "Interrupted $session"
+		fi
+	done < <(tmux list-sessions -F '#S' 2>/dev/null || true)
+	exit 0
+fi
+
+if [[ $# -lt 2 ]]; then
+	echo "Usage: $0 <seed> <learning-rate> [--continue] [--name NAME] [--config FILE] [--resume MODEL] [--timesteps N] [--n-envs N] [--python PATH] [--dry-run]" >&2
+	exit 1
+fi
+seed="$1"
+rate="$2"; shift 2
+name="$(run_name "$seed" "$rate")"
+python="${remote_python:-$project_dir/.venv/bin/python}"
+dry_run=false
+continuing=false
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--dry-run)
+		dry_run=true; shift
+		;;
+	--continue)
+		continuing=true; shift
+		;;
+	--name | --config | --resume | --timesteps | --n-envs | --python)
+		if [[ $# -lt 2 ]]; then
+			echo "Missing value for $1" >&2; exit 1
+		fi
+		case "$1" in
+		--name) name="$2" ;; --config) config_file="$2" ;;
+		--resume) bootstrap_checkpoint="$2" ;; --timesteps) total_timesteps="$2" ;;
+		--n-envs) n_envs="$2" ;; --python) python="$2" ;;
+		esac
+		shift 2
+		;;
+	*)
+		echo "Unknown argument: $1" >&2; exit 1
+		;;
+	esac
+done
+if [[ ! "$seed" =~ ^[0-9]+$ || ! "$rate" =~ ^0\.[0-9]*[1-9][0-9]*$ || ! "$name" =~ ^[a-zA-Z0-9_-]+$ || ! "$total_timesteps" =~ ^[1-9][0-9]*$ || ! "$n_envs" =~ ^[1-9][0-9]*$ ]]; then
+	echo "Error: invalid seed, rate, name, timestep budget or worker count." >&2
+	exit 1
+fi
+cd "$project_dir"
+base_name="$name"
+base_dir="$project_dir/runs/$base_name"
+part=1
+if "$continuing"; then
+	latest=0
+	for folder in "$base_dir"/part-*; do
+		[[ -d "$folder" ]] || continue
+		number="${folder##*/part-}"
+		if [[ "$number" =~ ^[1-9][0-9]*$ ]] && ((number > latest)); then latest="$number"; fi
+	done
+	if ((latest == 0)); then
+		echo "Error: no previous parts for $base_name." >&2; exit 1
+	fi
+	previous="$base_dir/part-$latest"
+	bootstrap_checkpoint="$previous/final_model.zip"
+	if [[ ! -f "$bootstrap_checkpoint" ]]; then
+		best_steps=-1
+		bootstrap_checkpoint=""
+		for checkpoint in "$previous"/checkpoints/ppo_*_steps.zip; do
+			[[ -f "$checkpoint" ]] || continue
+			number="${checkpoint##*/ppo_}"
+			number="${number%_steps.zip}"
+			if [[ "$number" =~ ^[0-9]+$ ]] && ((number > best_steps)); then
+				best_steps="$number"
+				bootstrap_checkpoint="$checkpoint"
+			fi
+		done
+		if [[ -z "$bootstrap_checkpoint" ]]; then
+			echo "Error: $previous has no final or periodic checkpoint to resume." >&2; exit 1
+		fi
+	fi
+	part=$((latest + 1))
+fi
+name="$base_name-part$part"
+run_dir="$base_dir/part-$part"
+log_dir="$project_dir/runs/remote_logs"
+log_file="$log_dir/$name.log"
+status_file="$log_dir/$name.exit"
+command=("$python" -u -m pystk2_project.training --config "$config_file"
+	--seed "$seed" --learning-rate "$rate"
+	--n-envs "$n_envs" --timesteps "$total_timesteps" --run-dir "$run_dir")
+if [[ -n "$bootstrap_checkpoint" ]]; then command+=(--resume "$bootstrap_checkpoint"); fi
+if "$dry_run"; then
+	echo "Session: $name"
+	echo "Log: $log_file"
+	printf 'Command: '
+	printf '%q ' "${command[@]}"
+	printf '\n'
+	exit 0
+fi
+command -v tmux >/dev/null || {
+	echo "Error: tmux is not installed." >&2; exit 1
+}
+[[ -x "$python" ]] || {
+	echo "Error: no Python at $python; run uv sync --locked first or configure remote_python." >&2; exit 1
+}
+[[ ! -e "$run_dir" && ! -e "$log_file" ]] || {
+	echo "Error: existing run/log for $name; choose a new experiment_name or use continue_remote.sh." >&2; exit 1
+}
+while IFS= read -r session; do
+	if [[ "$session" == "$base_name"-part* ]]; then
+		echo "Error: $session is still running; wait or stop it before continuing." >&2; exit 1
+	fi
+done < <(tmux list-sessions -F '#S' 2>/dev/null || true)
+# Validate the all-track config and optional checkpoint before detaching.
+"$python" - "$config_file" "$bootstrap_checkpoint" <<'PYCODE'
+import sys
+from pathlib import Path
+from stable_baselines3 import PPO
+from pystk2_project.training.config import load_config
+from pystk2_project.training.normalization import stats_path
+if sys.version_info < (3, 12):
+    raise SystemExit("Python >=3.12 is required")
+config = load_config(sys.argv[1])
+if config["environment"].get("tracks") != "all":
+    raise SystemExit("Remote sweep requires environment.tracks = 'all'")
+if config.get("evaluation", {}).get("tracks") != "all":
+    raise SystemExit("Remote sweep requires evaluation.tracks = 'all'")
+if sys.argv[2]:
+    checkpoint = Path(sys.argv[2])
+    model = PPO.load(checkpoint, device="cpu")
+    previous = getattr(model, "_pystk_settings", {"normalize": False, "driving_only": False})
+    for key in ("normalize", "driving_only"):
+        if previous[key] != config["training"][key]:
+            raise SystemExit(f"Checkpoint/config {key} mismatch")
+    if previous["normalize"] and not stats_path(checkpoint).is_file():
+        raise SystemExit(f"Missing normalization companion: {stats_path(checkpoint)}")
+PYCODE
+mkdir -p "$log_dir"
+# Reserve the part atomically, including on a shared filesystem.
+reservation="$log_dir/$name.reserved"
+mkdir "$reservation" || {
+	echo "Error: $name has already been launched." >&2; exit 1
+}
+execution=(bash "$script_dir/run_experiment.sh" --execute "$log_file" "$status_file" "${command[@]}")
+if ! tmux new-session -d -s "$name" -c "$project_dir" "$(quote_command "${execution[@]}")"; then
+	rmdir "$reservation"
+	exit 1
+fi
+echo "Started session: $name"
+echo "Run directory: $run_dir"
+echo "Log: $log_file"
+echo "Exit status file (created on completion): $status_file"
+echo "Attach: tmux attach -t $name"

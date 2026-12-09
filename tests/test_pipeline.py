@@ -1,0 +1,316 @@
+"""Exercise preprocessing, SB3 serialization, and the flat inference contract."""
+
+import importlib.util
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock
+from types import SimpleNamespace
+from pathlib import Path
+
+import gymnasium as gym
+import numpy as np
+from stable_baselines3 import PPO
+
+from pystk2_project.observations import NumericObservations, DrivingActions, DisableRescue
+from pystk2_project.actors import make_ppo_actor
+from pystk2_project.training.normalization import normalize_env, save_stats
+from stable_baselines3.common.vec_env import DummyVecEnv
+from scripts.submission_files import collect_files
+
+
+class ToyRace(gym.Env):
+    observation_space = gym.spaces.Dict(
+        {
+            "continuous": gym.spaces.Box(-1, 1, (3,), dtype=np.float32),
+            "discrete": gym.spaces.MultiDiscrete([2, 3]),
+            "kart_type": gym.spaces.Text(32, min_length=1),
+        }
+    )
+    action_space = gym.spaces.MultiDiscrete([3, 2])
+
+    def reset(self, *, seed=None, options=None):
+        super().reset(seed=seed)
+        return self.observation_space.sample(), {}
+
+    def step(self, action):
+        return self.observation_space.sample(), 1.0, False, True, {}
+
+
+class PipelineTests(unittest.TestCase):
+    def test_track_sampling_is_balanced_seeded_and_forceable(self):
+        from pystk2_project.training.tracks import TrackSampler
+        base = ToyRace()
+        base.TRACKS = ["a", "b", "c"]
+        env = TrackSampler(base, "all")
+        first = [env.reset(seed=42)[1]["track"]]
+        first += [env.reset()[1]["track"] for _ in range(5)]
+        self.assertEqual(set(first[:3]), {"a", "b", "c"})
+        self.assertEqual(set(first[3:]), {"a", "b", "c"})
+        replay = [env.reset(seed=42)[1]["track"]]
+        replay += [env.reset()[1]["track"] for _ in range(5)]
+        self.assertEqual(first, replay)
+        env.set_track("b")
+        self.assertEqual(env.reset()[1]["track"], "b")
+        with self.assertRaises(ValueError):
+            env.set_track("missing")
+
+    def test_track_aggregation_weights_tracks_equally(self):
+        from pystk2_project.training.benchmark import aggregate_tracks, selection_score
+        rows = {
+            "short": {"finish_rate": 1., "mean_position": 2.,
+                      "normalized_completion_steps": .4, "mean_reward": 10.},
+            "long": {"finish_rate": 0., "mean_position": 4.,
+                     "normalized_completion_steps": None, "mean_reward": 100.},
+        }
+        summary = aggregate_tracks(rows)
+        self.assertEqual(selection_score(summary), (.5, -3., -.4))
+
+    def test_remote_comparison_requires_matching_protocols(self):
+        import json
+        from pystk2_project.training.compare import rank_reports
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / "a.json", Path(tmp) / "b.json"]
+            for i, path in enumerate(paths):
+                path.write_text(json.dumps({
+                    "protocol_sha256": "same", "model": str(i), "model_sha256": str(i),
+                    "summary": {"finish_rate": 1., "mean_position": 3. - i,
+                                "normalized_completion_steps": .5, "mean_reward": 1.},
+                }))
+            self.assertEqual(rank_reports(paths)[0]["model"], "1")
+            data = json.loads(paths[1].read_text()); data["protocol_sha256"] = "different"
+            paths[1].write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "different benchmark"):
+                rank_reports(paths)
+
+
+    def test_race_selection_prioritizes_finishing_then_position_then_speed(self):
+        from pystk2_project.training.metrics import race_score
+        def score(finished, position, steps):
+            return race_score([{"finished": finished, "final_position": position}], [steps])
+        self.assertGreater(score(1, 4, 800), score(0, 1, 1500))
+        self.assertGreater(score(1, 2, 800), score(1, 3, 300))
+        self.assertGreater(score(1, 2, 300), score(1, 2, 800))
+
+    def test_racing_reward_does_not_pay_for_waiting_in_third(self):
+        from pystk2_project.training.rewards import RacingReward
+        base = ToyRace()
+        base.step = lambda action: ({}, 0.65, False, False,
+                                    {"distance": 0.0, "position": 3})
+        env = RacingReward(base)
+        env.reset()
+        self.assertAlmostEqual(env.step([0, 0])[1], -0.1)
+        base.step = lambda action: ({}, 20.0, True, False,
+                                    {"distance": 10.0, "position": 2})
+        _, reward, terminated, _, info = env.step([0, 0])
+        self.assertAlmostEqual(reward, 200.9)
+        self.assertTrue(terminated)
+        self.assertEqual(info["original_reward"], 20.0)
+
+
+    def test_recovery_requires_stall_and_obeys_cooldown(self):
+        from pystk2_project.observations import GatedRecovery
+        base = ToyRace()
+        base.action_space = gym.spaces.MultiDiscrete([5, 2, 2, 2, 2, 2, 7])
+        base.observation_flattener = SimpleNamespace(
+            continuous_keys=["distance_down_track"], indices=[0, 3])
+        env = GatedRecovery(base, stuck_steps=2, cooldown_steps=4)
+        action = np.array([4, 1, 0, 1, 1, 1, 3])
+        def observe(distance):
+            env.observation({"continuous": np.array([distance, 0, 0])})
+        observe(0)
+        self.assertEqual(env.action(action)[5], 0)
+        observe(0); observe(0)
+        np.testing.assert_array_equal(env.action(action), action)
+        self.assertEqual(env.action(action)[5], 0)
+        for _ in range(3):
+            observe(0)
+            self.assertEqual(env.action(action)[5], 0)
+        observe(0)
+        self.assertEqual(env.action(action)[5], 1)
+        env._clear()
+        for distance in range(10):
+            observe(distance)
+            self.assertEqual(env.action(action)[5], 0)
+        env.automatic = True
+        env._clear()
+        no_request = action.copy(); no_request[5] = 0
+        observe(0); observe(0); observe(0)
+        self.assertEqual(env.action(no_request)[5], 1)
+        env.reset()
+        self.assertEqual(env.action(no_request)[5], 0)
+
+
+    def test_final_position_logged_only_at_episode_end(self):
+        from pystk2_project.training.metrics import LogRaceMetrics, RaceEvalCallback
+        logger = Mock()
+        model = Mock()
+        model.logger = logger
+        callback = RaceEvalCallback(NumericObservations(ToyRace()))
+        callback.model = model
+        info = {"race_metrics": {"final_position": 3.0, "finished": 0.0}}
+        callback._log_success_callback({"done": False, "info": info}, {})
+        logger.record_mean.assert_not_called()
+        callback._log_success_callback({"done": True, "info": info}, {})
+        logger.record_mean.assert_any_call("eval/final_position", 3.0)
+        logger.record_mean.assert_any_call("eval/finish_rate", 0.0)
+        training = LogRaceMetrics()
+        training.model = model
+        training.locals = {"infos": [info]}
+        training._on_step()
+        logger.record_mean.assert_any_call("race/final_position", 3.0)
+
+
+    def test_disable_rescue_preserves_other_controls(self):
+        base = ToyRace()
+        base.action_space = gym.spaces.MultiDiscrete([5, 2, 2, 2, 2, 2, 7])
+        env = DisableRescue(base)
+        action = np.array([4, 1, 1, 1, 1, 1, 6])
+        np.testing.assert_array_equal(env.action(action), [4, 1, 1, 1, 1, 0, 6])
+        self.assertEqual(action[5], 1)
+        self.assertEqual(env.action_space, base.action_space)
+
+
+    def test_driving_actions_hold_buttons_off(self):
+        base = ToyRace()
+        base.action_space = gym.spaces.MultiDiscrete([5, 2, 2, 2, 2, 2, 7])
+        env = DrivingActions(base)
+        np.testing.assert_array_equal(env.action([4, 6]), [4, 0, 0, 0, 0, 0, 6])
+        self.assertTrue(base.action_space.contains(env.action([4, 6])))
+
+    def test_normalized_export_preserves_predictions(self):
+        env = normalize_env(DummyVecEnv([lambda: NumericObservations(ToyRace())]))
+        model = PPO(
+            "MultiInputPolicy",
+            env,
+            n_steps=8,
+            batch_size=4,
+            n_epochs=1,
+            device="cpu",
+            seed=42,
+        )
+        model._pystk_settings = {"normalize": True, "driving_only": False}
+        model.learn(8)
+        raw, _ = NumericObservations(ToyRace()).reset(seed=10)
+        expected, _ = model.predict(env.normalize_obs(raw), deterministic=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkpoint = root / "model.zip"
+            model.save(checkpoint)
+            save_stats(env, checkpoint)
+            output = root / "policy-preview"
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pystk2_project.training.export",
+                    "--model",
+                    str(checkpoint),
+                    "--output",
+                    str(output),
+                ],
+                check=True,
+                capture_output=True,
+            )
+            self.assertEqual(len(collect_files(output)), 6)
+            # Test the actual local loader in a fresh process, including a hyphenated path.
+            subprocess.run([
+                sys.executable, "-c",
+                """
+import sys
+from pathlib import Path
+from stable_baselines3 import PPO
+from pystk2_gymnasium.cli.race import load_agent
+folder = Path(sys.argv[1])
+agent = load_agent(str(folder), [])
+with (folder / "pystk_actor.pth").open("rb") as stream:
+    model = PPO.load(stream)
+agent.get_actor(folder, model.observation_space, model.action_space)
+""",
+                str(output),
+            ], check=True, capture_output=True)
+            actor = make_ppo_actor(output, env.observation_space, env.action_space)
+            np.testing.assert_array_equal(actor(None, raw), expected)
+            restored = normalize_env(
+                DummyVecEnv([lambda: NumericObservations(ToyRace())]),
+                model,
+                checkpoint,
+                training=False,
+            )
+            np.testing.assert_allclose(
+                restored.normalize_obs(raw)["continuous"],
+                env.normalize_obs(raw)["continuous"],
+            )
+            restored.close()
+        env.close()
+
+    def test_out_of_range_categories_do_not_crash_policy(self):
+        env = NumericObservations(ToyRace())
+        raw, _ = env.env.reset()
+        raw["discrete"] = np.array([2, 9])
+        with self.assertWarnsRegex(RuntimeWarning, "outside"):
+            obs = env.observation(raw)
+        self.assertTrue(env.observation_space.contains(obs))
+        np.testing.assert_array_equal(raw["discrete"], [2, 9])
+        model = PPO("MultiInputPolicy", env, n_steps=8, batch_size=4)
+        action, _ = model.predict(obs)
+        self.assertTrue(env.action_space.contains(action))
+        raw["discrete"] = np.array([-1, 0])
+        obs = env.observation(raw)
+        self.assertTrue(env.observation_space.contains(obs))
+        raw["discrete"] = np.array([float("nan"), 0])
+        with self.assertRaisesRegex(ValueError, "Invalid categorical"):
+            env.observation(raw)
+        env.close()
+
+    def test_exported_policy_loads_through_flat_shim(self):
+        env = NumericObservations(ToyRace())
+        obs, _ = env.reset(seed=42)
+        self.assertNotIn("kart_type", obs)
+        model = PPO(
+            "MultiInputPolicy",
+            env,
+            n_steps=8,
+            batch_size=4,
+            n_epochs=1,
+            device="cpu",
+            seed=42,
+        )
+        model.learn(8)
+        expected, _ = model.predict(obs, deterministic=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkpoint = root / "model.zip"
+            model.save(checkpoint)
+            output = root / "policy-preview"
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pystk2_project.training.export",
+                    "--model",
+                    str(checkpoint),
+                    "--output",
+                    str(output),
+                ],
+                check=True,
+                capture_output=True,
+            )
+            self.assertEqual(len(collect_files(output)), 5)
+            spec = importlib.util.spec_from_file_location(
+                "flat_agent", output / "agent.py"
+            )
+            shim = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(shim)
+            participant = shim._import_participant(output)
+            actor = participant.get_actor(
+                output, env.observation_space, env.action_space
+            )
+            np.testing.assert_array_equal(actor(None, obs), expected)
+            self.assertTrue(env.action_space.contains(actor(None, obs)))
+        env.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,19 @@
+[project]
+name = "pystk2-project"
+version = "0.1.0"
+description = "SuperTuxKart reinforcement learning agents and training tools"
+readme = "README.md"
+authors = [{ name = "Milos Oundjian", email = "milosoundjian@gmail.com" }]
+requires-python = ">=3.12"
+dependencies = [
+    "pystk2-gymnasium[cli,web]>=0.10.1",
+    "stable-baselines3==2.9.0",
+    "tensorboard>=2.22.0",
+]
+
+[project.scripts]
+pystk2-train = "pystk2_project.learn:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
