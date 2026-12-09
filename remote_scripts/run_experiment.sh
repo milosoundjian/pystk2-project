@@ -61,7 +61,7 @@ if [[ ${1:-} == --stop ]]; then
 fi
 
 if [[ $# -lt 2 ]]; then
-	echo "Usage: $0 <seed> <learning-rate> [--continue] [--fork-from RUN_NAME] [--branch-point NAME] [--checkpoint-steps N] [--name NAME] [--config FILE] [--resume MODEL] [--timesteps N] [--n-envs N] [--python PATH] [--dry-run]" >&2
+	echo "Usage: $0 <seed> <learning-rate> [--fresh] [--continue] [--fork-from RUN_NAME] [--branch-point NAME] [--checkpoint-steps N] [--name NAME] [--config FILE] [--resume MODEL] [--timesteps N] [--n-envs N] [--python PATH] [--dry-run]" >&2
 	exit 1
 fi
 seed="$1"
@@ -75,6 +75,9 @@ branch_point="position-cost-v1"
 checkpoint_steps=""
 while [[ $# -gt 0 ]]; do
 	case "$1" in
+    --fresh)
+        bootstrap_checkpoint=""; shift
+        ;;
 	--dry-run)
 		dry_run=true; shift
 		;;
@@ -208,7 +211,8 @@ if sys.argv[2]:
     checkpoint = Path(sys.argv[2])
     model = PPO.load(checkpoint, device="cpu")
     previous = getattr(model, "_pystk_settings", {"normalize": False, "driving_only": False})
-    for key in ("normalize", "driving_only"):
+    previous.setdefault("action_mode", "multidiscrete")
+    for key in ("normalize", "driving_only", "action_mode"):
         if previous[key] != config["training"][key]:
             raise SystemExit(f"Checkpoint/config {key} mismatch")
     if previous["normalize"] and not stats_path(checkpoint).is_file():

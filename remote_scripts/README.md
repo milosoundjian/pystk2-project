@@ -396,3 +396,102 @@ Repeat for all 12 candidates, then use `training.compare` as above. Inspect the
 paired seed results and per-track finish/position/speed metrics; do not select a
 reward solely because its training-return scale is larger. Neither the old runs
 nor their checkpoint files are overwritten, and no policy weights are averaged.
+
+## Continuous-control sweep: original, control and position-dependent rewards
+
+Use `continuous_sweep_config.sh` and `launch_continuous_sweep.sh` for the new
+continuous throttle/steering experiment. This is separate from the previous
+MultiDiscrete reward ablation; its configs and output directories are preserved.
+
+| Machines | Reward | Config |
+| --- | --- | --- |
+| 01–04 | Original built-in environment reward | `ppo-continuous-all-tracks-original.toml` |
+| 05–08 | Control: progress + flat time cost + terminal bonuses | `ppo-continuous-all-tracks.toml` |
+| 09–12 | Position-dependent time cost | `ppo-continuous-all-tracks-position-cost.toml` |
+
+Every group uses seeds **1–4**, learning rate **0.0002**, all tracks, four karts,
+continuous acceleration/steering, observation normalization and gated automatic
+recovery. Brake, drift, item use and nitro are off. All initial policies start
+**from scratch**, with the same initialization seed matched across rewards.
+No old discrete checkpoint or configured bootstrap is loaded. Default training
+budget is **1,500,000 steps per run**, configurable in the sweep file or CLI.
+
+The reward definitions are:
+
+- **Original:** `[reward] enabled = false`; use the environment's own reward,
+  including its per-step position bonus. No custom racing-reward wrapper.
+- **Control:** `0.1 × progress - 0.1` each step, plus
+  `100 + 50 × (4 - position)` on finishing.
+- **Position:** the same progress and finish terms, replacing flat `0.1` with
+  `0.05 / 0.10 / 0.15 / 0.20` in first/second/third/fourth place.
+
+### Launch
+
+If previous jobs are still using these machines, stop the appropriate old sweep:
+
+```sh
+bash remote_scripts/close_remote.sh        # Original learning-rate/seed sweep
+bash remote_scripts/close_reward_sweep.sh  # Previous discrete reward sweep
+```
+
+Wait for sessions to exit before updating shared source files, then sync and
+launch from your local repository:
+
+```sh
+rsync -av src configs remote_scripts \
+  ppti-14-302-01:/Vrac/21500050/pystk2-project/
+
+bash remote_scripts/launch_continuous_sweep.sh --dry-run
+bash remote_scripts/launch_continuous_sweep.sh
+```
+
+The launcher checks the original sweep, previous reward sweep and continuous
+sweep prefixes across all hosts before starting anything. Update the experiment
+names/overrides if your previous sweeps used non-default names. No frozen source
+checkpoints are needed for fresh starts, and `--checkpoint-steps` is rejected.
+To start with three million steps instead of the default 1.5 million:
+
+```sh
+bash remote_scripts/launch_continuous_sweep.sh --timesteps 3000000
+```
+
+Example output paths:
+
+```text
+runs/continuous-rewards-v1-original-lr0p0002-seed1/part-1/
+runs/continuous-rewards-v1-control-lr0p0002-seed1/part-1/
+runs/continuous-rewards-v1-position-lr0p0002-seed1/part-1/
+```
+
+Set `PYSTK_CONTINUOUS_EXPERIMENT_NAME` for a new independent continuous sweep.
+Existing output directories are never overwritten. The shared remote Python
+and machine list still come from `remote_config.sh`.
+
+### Stop or continue this sweep
+
+```sh
+bash remote_scripts/close_continuous_sweep.sh
+
+# After jobs have finished/stopped, add another three million steps per run:
+bash remote_scripts/launch_continuous_sweep.sh --continue --timesteps 3000000
+```
+
+Continuations resume each policy's own latest final/periodic checkpoint, restore
+its normalization, keep its reward variant, and create the next numbered part.
+Old sweep scripts continue to address their old jobs; use the continuous-specific
+wrappers for this new sweep.
+
+Evaluate all three groups with **one common validation reward/config**, e.g.
+`configs/ppo-continuous-all-tracks.toml`, using the same seeds and episode count.
+Compare finish rate, position and normalized completion steps, not the differing
+training-return scales. The existing policy selector/exporter also supports
+these continuous checkpoints.
+
+### Excluded competition tracks
+
+All training and evaluation now exclude `minigolf`, `mines`, `stk_enterprise`
+and `xr591`, including when configs use `tracks = "all"` or explicit lists.
+The current installed catalogue therefore resolves to 17 eligible tracks.
+This applies to both continuous and older discrete sweep launchers through the
+shared Python track resolver. Sync `src/` before launching new jobs. Existing
+processes keep their loaded code until restarted.

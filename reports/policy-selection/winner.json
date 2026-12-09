@@ -1,0 +1,24 @@
+{
+  "id": "be5d908a5a476bf53b79dd378812c228a3ee9bcce555cc4ac8b46981480625f6",
+  "snapshot": "reports/policy-selection/candidates/be5d908a5a476bf53b79dd378812c228a3ee9bcce555cc4ac8b46981480625f6/model.zip",
+  "sources": [
+    "runs/all-tracks-v1-lr0p0002-seed6/part-1/checkpoints/ppo_800000_steps.zip"
+  ],
+  "model_sha256": "ac12cd0a6d287d5c9943732845cb63713ed699a08a7552cd5a909dbef5a7bb22",
+  "normalization_sha256": "673dfdf08650f6da233aae44a8fa624827832b21dad219e75a019885ccb05077",
+  "report": "reports/policy-selection/candidates/be5d908a5a476bf53b79dd378812c228a3ee9bcce555cc4ac8b46981480625f6/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+  "summary": {
+    "finish_rate": 0.9841269841269842,
+    "mean_position": 3.793650793650794,
+    "normalized_completion_steps": 0.5313926966719432,
+    "mean_reward": 166.88585417460314
+  },
+  "timesteps": 800000,
+  "export": "dist/submission",
+  "selection_signature": "b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52",
+  "benchmark_config": "reports/policy-selection/benchmark-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.toml",
+  "seed": 20042,
+  "episodes_per_track": 3,
+  "track_override": null,
+  "selected_at": "2026-12-09T22:32:11.922860+01:00"
+}

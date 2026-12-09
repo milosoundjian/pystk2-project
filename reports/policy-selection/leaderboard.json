@@ -1,0 +1,839 @@
+{
+  "selection_signature": "b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52",
+  "evaluated": [
+    {
+      "id": "be5d908a5a476bf53b79dd378812c228a3ee9bcce555cc4ac8b46981480625f6",
+      "snapshot": "reports/policy-selection/candidates/be5d908a5a476bf53b79dd378812c228a3ee9bcce555cc4ac8b46981480625f6/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed6/part-1/checkpoints/ppo_800000_steps.zip"
+      ],
+      "model_sha256": "ac12cd0a6d287d5c9943732845cb63713ed699a08a7552cd5a909dbef5a7bb22",
+      "normalization_sha256": "673dfdf08650f6da233aae44a8fa624827832b21dad219e75a019885ccb05077",
+      "report": "reports/policy-selection/candidates/be5d908a5a476bf53b79dd378812c228a3ee9bcce555cc4ac8b46981480625f6/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9841269841269842,
+        "mean_position": 3.793650793650794,
+        "normalized_completion_steps": 0.5313926966719432,
+        "mean_reward": 166.88585417460314
+      },
+      "timesteps": 800000
+    },
+    {
+      "id": "588f33184c51c377228f54bf97e35c0da6546881030bde862bb67365f02a4846",
+      "snapshot": "reports/policy-selection/candidates/588f33184c51c377228f54bf97e35c0da6546881030bde862bb67365f02a4846/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-mild-lr0p0002-seed3/part-1/checkpoints/ppo_1500000_steps.zip"
+      ],
+      "model_sha256": "650abcebb5beccc04c834deb88bffdfb30ac523cc7c0bcb4a990be7a0a62d188",
+      "normalization_sha256": "7a1c3e413bc951ea4570cdad842125165774da464d24f39f8d1b510a50884986",
+      "report": "reports/policy-selection/candidates/588f33184c51c377228f54bf97e35c0da6546881030bde862bb67365f02a4846/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9682539682539681,
+        "mean_position": 3.6825396825396823,
+        "normalized_completion_steps": 0.5600253021043927,
+        "mean_reward": 169.72876714285715
+      },
+      "timesteps": 1500000
+    },
+    {
+      "id": "37a2a47265f6e9df490b0609e4c0ae617bb8a3f9e20babfea6df3d466d8fcfba",
+      "snapshot": "reports/policy-selection/candidates/37a2a47265f6e9df490b0609e4c0ae617bb8a3f9e20babfea6df3d466d8fcfba/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed6/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "a37ac47e3748c97d9655b8625ebae052510d4feeffc249bb71e0f1c6c026f403",
+      "normalization_sha256": "5ca3f57db79004ba7d01d82a4798425b66ad69776d6d729b2e2e060629491778",
+      "report": "reports/policy-selection/candidates/37a2a47265f6e9df490b0609e4c0ae617bb8a3f9e20babfea6df3d466d8fcfba/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9682539682539681,
+        "mean_position": 3.793650793650794,
+        "normalized_completion_steps": 0.5370398087037951,
+        "mean_reward": 162.55924914285714
+      },
+      "timesteps": 600000
+    },
+    {
+      "id": "7be4712d931b9de7a555a1482e5bf891fffbefe12263835fb160e7bd06ec8e39",
+      "snapshot": "reports/policy-selection/candidates/7be4712d931b9de7a555a1482e5bf891fffbefe12263835fb160e7bd06ec8e39/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed6/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "bbf776f5192f86ceca6ca35922ad1d52feca0fb44d868d6cdb1aa2fce80616c6",
+      "normalization_sha256": "5cc02ab1e50091e0621a7e0be9ea6fdde805022fc470d181709853ad14b12888",
+      "report": "reports/policy-selection/candidates/7be4712d931b9de7a555a1482e5bf891fffbefe12263835fb160e7bd06ec8e39/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9682539682539681,
+        "mean_position": 3.9206349206349205,
+        "normalized_completion_steps": 0.5730545687626895,
+        "mean_reward": 151.63022496825397
+      },
+      "timesteps": 500000
+    },
+    {
+      "id": "acc6354346ed87445428e1c7cc9025e00ad47ac5e23ec82b4ecc6d989c5a5f65",
+      "snapshot": "reports/policy-selection/candidates/acc6354346ed87445428e1c7cc9025e00ad47ac5e23ec82b4ecc6d989c5a5f65/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-mild-lr0p0002-seed4/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "f6d86ea99e397c99d715bc051b62723b25c239dc5431ef3d9edde498d599d1b2",
+      "normalization_sha256": "840edb84c3958e30f71f6b2adba6bf1594d0d98ce3c04ec18f1dc71955dd1a4c",
+      "report": "reports/policy-selection/candidates/acc6354346ed87445428e1c7cc9025e00ad47ac5e23ec82b4ecc6d989c5a5f65/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9523809523809523,
+        "mean_position": 3.5238095238095246,
+        "normalized_completion_steps": 0.5184214937022157,
+        "mean_reward": 170.86878133333335
+      },
+      "timesteps": 1050000
+    },
+    {
+      "id": "496f72688fe10a4affd960b73eeaabf2a5728cbbdfa5f42191517c42de5da4f8",
+      "snapshot": "reports/policy-selection/candidates/496f72688fe10a4affd960b73eeaabf2a5728cbbdfa5f42191517c42de5da4f8/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed4/part-1/checkpoints/ppo_850000_steps.zip"
+      ],
+      "model_sha256": "e4044921fe70e27b09f83ad7c1bb07bd0910d791fc47671a53769fa434325da3",
+      "normalization_sha256": "35d58b64d0d86252321b0c3b9ea5d220dff5aabd10235ab224c21dd4ecfb2698",
+      "report": "reports/policy-selection/candidates/496f72688fe10a4affd960b73eeaabf2a5728cbbdfa5f42191517c42de5da4f8/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9523809523809523,
+        "mean_position": 3.650793650793651,
+        "normalized_completion_steps": 0.5475087879397628,
+        "mean_reward": 166.23022528571425
+      },
+      "timesteps": 850000
+    },
+    {
+      "id": "f0ad6a8a7683010a1b9d36d0d275ecaea1132abade1e79aef04cd4b09084a4b2",
+      "snapshot": "reports/policy-selection/candidates/f0ad6a8a7683010a1b9d36d0d275ecaea1132abade1e79aef04cd4b09084a4b2/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-strong-lr0p0002-seed3/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "910038283196e06dbcb42a73d5e140096cee84ca18cc6c8ba62be0be83e8aaa4",
+      "normalization_sha256": "69620200c778a91a135d2e0e714b4daafae6b72af3eae27a37b8bc0f3d662e37",
+      "report": "reports/policy-selection/candidates/f0ad6a8a7683010a1b9d36d0d275ecaea1132abade1e79aef04cd4b09084a4b2/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9523809523809523,
+        "mean_position": 3.6507936507936516,
+        "normalized_completion_steps": 0.5385044718580281,
+        "mean_reward": 174.2460554126984
+      },
+      "timesteps": 1400000
+    },
+    {
+      "id": "98031ca00ee5f13c08f4b7ee844a7cc70c655251eb9fd6e2537eda4b647f4579",
+      "snapshot": "reports/policy-selection/candidates/98031ca00ee5f13c08f4b7ee844a7cc70c655251eb9fd6e2537eda4b647f4579/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-strong-lr0p0002-seed4/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "a378cc300a4eccf11e650582b7ba49bd0376a89112ce0322053a61af213900ba",
+      "normalization_sha256": "17939ed9bb86218f62bcb0ffb312b33d789fc995a5c66bead175cd451d5be44d",
+      "report": "reports/policy-selection/candidates/98031ca00ee5f13c08f4b7ee844a7cc70c655251eb9fd6e2537eda4b647f4579/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9523809523809523,
+        "mean_position": 3.682539682539683,
+        "normalized_completion_steps": 0.5471386443502058,
+        "mean_reward": 159.71158153968253
+      },
+      "timesteps": 1050000
+    },
+    {
+      "id": "12d97c87ab6622b97a099c0b4f21f17b2722ce3b21149a903aef3d2b7ad54642",
+      "snapshot": "reports/policy-selection/candidates/12d97c87ab6622b97a099c0b4f21f17b2722ce3b21149a903aef3d2b7ad54642/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed6/part-1/checkpoints/ppo_975000_steps.zip"
+      ],
+      "model_sha256": "26553e27f9bbb480e9e4cd03f74871450f0043c99240ab9a630e9f80cb15ede4",
+      "normalization_sha256": "09c7677aa5d9dd0b873b1be894e4c7e8342690a971d06ed6e400c638be0c5104",
+      "report": "reports/policy-selection/candidates/12d97c87ab6622b97a099c0b4f21f17b2722ce3b21149a903aef3d2b7ad54642/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9523809523809523,
+        "mean_position": 3.73015873015873,
+        "normalized_completion_steps": 0.5449649999132413,
+        "mean_reward": 164.90807904761903
+      },
+      "timesteps": 975000
+    },
+    {
+      "id": "4274ec9e37136d8abcb725e48bdde4ee1fe63dd4df2790aeca43cdf98d571b5b",
+      "snapshot": "reports/policy-selection/candidates/4274ec9e37136d8abcb725e48bdde4ee1fe63dd4df2790aeca43cdf98d571b5b/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed3/part-1/checkpoints/ppo_900000_steps.zip"
+      ],
+      "model_sha256": "593a29ea35a1ae3f5b3a0e2675c14da09dbd29a46c72f64a85eb628eb6a6b983",
+      "normalization_sha256": "ce52951158746fc284ac6725bdc7e94ff03a57c4fcbd5244cb733a962ce1a004",
+      "report": "reports/policy-selection/candidates/4274ec9e37136d8abcb725e48bdde4ee1fe63dd4df2790aeca43cdf98d571b5b/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9523809523809523,
+        "mean_position": 3.793650793650794,
+        "normalized_completion_steps": 0.5373698874701329,
+        "mean_reward": 157.4233657936508
+      },
+      "timesteps": 900000
+    },
+    {
+      "id": "cca2ee8ce4a56a09000c6b381e6e57d1e9dec666eca47bb33572393c8403224f",
+      "snapshot": "reports/policy-selection/candidates/cca2ee8ce4a56a09000c6b381e6e57d1e9dec666eca47bb33572393c8403224f/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed2/part-1/checkpoints/ppo_800000_steps.zip"
+      ],
+      "model_sha256": "ff5c507ef4a236d5281d91b60243a941348df1f20ce17c335edbb5f72cbc3b66",
+      "normalization_sha256": "f195f5377e35ad3b1a96bed0343c62ae171843ab60b9b848366172da314983a8",
+      "report": "reports/policy-selection/candidates/cca2ee8ce4a56a09000c6b381e6e57d1e9dec666eca47bb33572393c8403224f/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9523809523809523,
+        "mean_position": 3.80952380952381,
+        "normalized_completion_steps": 0.5290854052200161,
+        "mean_reward": 162.424841968254
+      },
+      "timesteps": 800000
+    },
+    {
+      "id": "7c1f1e96e09032b8bbf59eed5fbbd5f8bde746d60f6b180b4edeeaa282ac094b",
+      "snapshot": "reports/policy-selection/candidates/7c1f1e96e09032b8bbf59eed5fbbd5f8bde746d60f6b180b4edeeaa282ac094b/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-mild-lr0p0002-seed4/part-1/checkpoints/ppo_1225000_steps.zip"
+      ],
+      "model_sha256": "60fdf64b0581e404539ef6512a7927abebdd2483d5a080c0389cef2e14e8ba37",
+      "normalization_sha256": "3167b7632e967c8901dcba7ca94d31bd0cea925bf85e93a0a6ab2bdac6187126",
+      "report": "reports/policy-selection/candidates/7c1f1e96e09032b8bbf59eed5fbbd5f8bde746d60f6b180b4edeeaa282ac094b/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9365079365079365,
+        "mean_position": 3.6666666666666674,
+        "normalized_completion_steps": 0.5509291741071833,
+        "mean_reward": 159.3264405238095
+      },
+      "timesteps": 1225000
+    },
+    {
+      "id": "bd218c7eb9002a61085ec58ae1de2dc5cdd78d20fff234aee09227702c0dbfc1",
+      "snapshot": "reports/policy-selection/candidates/bd218c7eb9002a61085ec58ae1de2dc5cdd78d20fff234aee09227702c0dbfc1/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed4/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "28d809cdb28e2212dc29c14f40ee8d8f454dea78feec33dbd8d6485a8a3b7bfa",
+      "normalization_sha256": "59f80bdf4fbcb8d51fb2fa0e4c248b6440c891eb5129c3adbcdd32e629db501f",
+      "report": "reports/policy-selection/candidates/bd218c7eb9002a61085ec58ae1de2dc5cdd78d20fff234aee09227702c0dbfc1/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9365079365079365,
+        "mean_position": 3.7460317460317456,
+        "normalized_completion_steps": 0.5360619015972237,
+        "mean_reward": 159.20618893650794
+      },
+      "timesteps": 800000
+    },
+    {
+      "id": "2d5b66475fde19aee35473061f789bf4f975967e610580c0f67f9975d80db83b",
+      "snapshot": "reports/policy-selection/candidates/2d5b66475fde19aee35473061f789bf4f975967e610580c0f67f9975d80db83b/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-control-lr0p0002-seed2/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "53a7367f9ed2ea94c4499adbe0687d63dc8561a98d9b4013f3026e1af2555ede",
+      "normalization_sha256": "af2a3fc9f429e928079ae174acec08a601f371c892c80bd5ca30622f170fc066",
+      "report": "reports/policy-selection/candidates/2d5b66475fde19aee35473061f789bf4f975967e610580c0f67f9975d80db83b/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9365079365079365,
+        "mean_position": 3.8095238095238093,
+        "normalized_completion_steps": 0.5297863759916387,
+        "mean_reward": 158.5298292222222
+      },
+      "timesteps": 900000
+    },
+    {
+      "id": "a8fdd8af5349ec2fb185a56e9ec228be677296f680cf4a72517cddd2904c4247",
+      "snapshot": "reports/policy-selection/candidates/a8fdd8af5349ec2fb185a56e9ec228be677296f680cf4a72517cddd2904c4247/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-control-lr0p0002-seed2/part-1/checkpoints/ppo_1200000_steps.zip"
+      ],
+      "model_sha256": "c62af71ea9ff64820890a5b3bee3e9c1149ce54aff130ee4038a8aefa823ef12",
+      "normalization_sha256": "71df4c362ef18336c2c28a055a7557c9c196ce8428dc9bf06ff88051111d160d",
+      "report": "reports/policy-selection/candidates/a8fdd8af5349ec2fb185a56e9ec228be677296f680cf4a72517cddd2904c4247/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9365079365079365,
+        "mean_position": 3.825396825396825,
+        "normalized_completion_steps": 0.5363695073558657,
+        "mean_reward": 157.12508265079364
+      },
+      "timesteps": 1200000
+    },
+    {
+      "id": "66b59cc480a68b7f059ae526d431dfdc0d2ca5a531231b46d2005ebcd86af720",
+      "snapshot": "reports/policy-selection/candidates/66b59cc480a68b7f059ae526d431dfdc0d2ca5a531231b46d2005ebcd86af720/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed4/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "9e3cb6c6f5408bbe8901a51249b9112e2cb1f08eefdf246256fd13c67fa077d4",
+      "normalization_sha256": "0ecdee2e5a2ffe472f6b0016627b85478adebde6cd590a6e1a37f04425686cb7",
+      "report": "reports/policy-selection/candidates/66b59cc480a68b7f059ae526d431dfdc0d2ca5a531231b46d2005ebcd86af720/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9365079365079364,
+        "mean_position": 3.7142857142857135,
+        "normalized_completion_steps": 0.5546412423278829,
+        "mean_reward": 153.38495317460317
+      },
+      "timesteps": 300000
+    },
+    {
+      "id": "653e135429fefa2e93b59f5d1f018d47d612143d8a008f9b3574f31741c39b88",
+      "snapshot": "reports/policy-selection/candidates/653e135429fefa2e93b59f5d1f018d47d612143d8a008f9b3574f31741c39b88/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-mild-lr0p0002-seed2/part-1/checkpoints/ppo_1275000_steps.zip"
+      ],
+      "model_sha256": "51ef8db6813597b020ffe694df032e8f72e8d5e7b1facb855015ebd76b9a94de",
+      "normalization_sha256": "f5ba36be3b2dde395334d207a112b129db4511adf8f48e2e47fff5e25a8cdd54",
+      "report": "reports/policy-selection/candidates/653e135429fefa2e93b59f5d1f018d47d612143d8a008f9b3574f31741c39b88/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9365079365079364,
+        "mean_position": 3.7777777777777777,
+        "normalized_completion_steps": 0.5684553355089522,
+        "mean_reward": 157.22876850793654
+      },
+      "timesteps": 1275000
+    },
+    {
+      "id": "ca5f22674741f23fb9f440a781d4be07ebbaf386ff69589059890fb8bd75604e",
+      "snapshot": "reports/policy-selection/candidates/ca5f22674741f23fb9f440a781d4be07ebbaf386ff69589059890fb8bd75604e/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-control-lr0p0002-seed4/part-1/checkpoints/ppo_1225000_steps.zip"
+      ],
+      "model_sha256": "1c0d93aca9650c494e45400b89e8bc3d6e82310a9f427216d7ad8ce22736a040",
+      "normalization_sha256": "fcfcf5c09e952c561de4b55c5ab3bd7c28438a4ac9912f84e939fcae43e59f73",
+      "report": "reports/policy-selection/candidates/ca5f22674741f23fb9f440a781d4be07ebbaf386ff69589059890fb8bd75604e/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9206349206349206,
+        "mean_position": 3.6190476190476195,
+        "normalized_completion_steps": 0.5689887931256846,
+        "mean_reward": 159.91233499999998
+      },
+      "timesteps": 1225000
+    },
+    {
+      "id": "0ab7592e378abc2367b40d310da0bc712a7d406a325dc41ec3ac7fd414a67ade",
+      "snapshot": "reports/policy-selection/candidates/0ab7592e378abc2367b40d310da0bc712a7d406a325dc41ec3ac7fd414a67ade/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-control-lr0p0002-seed4/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "8626cc230c494de6d5394fe78d1a93ac9c5d5e2daa43221bed9aec1b59a20879",
+      "normalization_sha256": "0a06b8ba0a9cc4ef1e4f71912636422e499fd88b90fe4f1fa836b5bb1259f053",
+      "report": "reports/policy-selection/candidates/0ab7592e378abc2367b40d310da0bc712a7d406a325dc41ec3ac7fd414a67ade/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9206349206349206,
+        "mean_position": 3.682539682539683,
+        "normalized_completion_steps": 0.5124779328254009,
+        "mean_reward": 156.4582978253968
+      },
+      "timesteps": 1050000
+    },
+    {
+      "id": "b49e6edb91e7e833f7a6d7f9f42a938aef984cb304d7ba9ec7d3f4f4d659e50a",
+      "snapshot": "reports/policy-selection/candidates/b49e6edb91e7e833f7a6d7f9f42a938aef984cb304d7ba9ec7d3f4f4d659e50a/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-mild-lr0p0002-seed2/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "19f2afecaaf260135f9ac20498b3f6bec2ad5bf075ccda9ef6e30bdfea290865",
+      "normalization_sha256": "0a225910aef74283b3e0663df987d9261e5e74ac53f77076d6ee647d3b1b0a08",
+      "report": "reports/policy-selection/candidates/b49e6edb91e7e833f7a6d7f9f42a938aef984cb304d7ba9ec7d3f4f4d659e50a/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9206349206349206,
+        "mean_position": 3.6984126984126986,
+        "normalized_completion_steps": 0.5252070369083256,
+        "mean_reward": 158.75082985714283
+      },
+      "timesteps": 1000000
+    },
+    {
+      "id": "a1df64fd8125c470ab5cd670c09695ee7697772bdb0548d3059c530e8dc2540b",
+      "snapshot": "reports/policy-selection/candidates/a1df64fd8125c470ab5cd670c09695ee7697772bdb0548d3059c530e8dc2540b/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed4/part-1/checkpoints/ppo_800000_steps.zip"
+      ],
+      "model_sha256": "031218cafede09954183318f861fb361eda1dfa74685459d58e6bab52dd75fdc",
+      "normalization_sha256": "59f80bdf4fbcb8d51fb2fa0e4c248b6440c891eb5129c3adbcdd32e629db501f",
+      "report": "reports/policy-selection/candidates/a1df64fd8125c470ab5cd670c09695ee7697772bdb0548d3059c530e8dc2540b/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9206349206349206,
+        "mean_position": 3.6984126984126986,
+        "normalized_completion_steps": 0.5306413820605573,
+        "mean_reward": 155.09573598412695
+      },
+      "timesteps": 800000
+    },
+    {
+      "id": "f4e2e77196728b8e2684216009e4f5b15309f96cc675a2d28db20d8a0232b7d6",
+      "snapshot": "reports/policy-selection/candidates/f4e2e77196728b8e2684216009e4f5b15309f96cc675a2d28db20d8a0232b7d6/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-mild-lr0p0002-seed3/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "a5d58fcf052779918386ec39155e57c32ef9aa2c56fe35e3400b8507f89a6e1f",
+      "normalization_sha256": "553ad5f1f50f759981ec7c4ce69a282f370af9d0575d673d086d094da4c796b2",
+      "report": "reports/policy-selection/candidates/f4e2e77196728b8e2684216009e4f5b15309f96cc675a2d28db20d8a0232b7d6/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9206349206349206,
+        "mean_position": 3.6984126984126986,
+        "normalized_completion_steps": 0.5769405117506023,
+        "mean_reward": 152.91108598412697
+      },
+      "timesteps": 1200000
+    },
+    {
+      "id": "946ef982d3fe4f1afd8f2ad573cc25cbc86b127f2755c09f517773548324de2e",
+      "snapshot": "reports/policy-selection/candidates/946ef982d3fe4f1afd8f2ad573cc25cbc86b127f2755c09f517773548324de2e/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed5/part-1/checkpoints/ppo_900000_steps.zip"
+      ],
+      "model_sha256": "1710bc1b60fbaa75302b6f37d55d3a9992d2b07e76604bb9bd4f35e9460873b7",
+      "normalization_sha256": "ffc57401f5d666098d4796a21d420bf6a4a6558b903c49dfac82f2a46efa7434",
+      "report": "reports/policy-selection/candidates/946ef982d3fe4f1afd8f2ad573cc25cbc86b127f2755c09f517773548324de2e/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9206349206349206,
+        "mean_position": 3.793650793650794,
+        "normalized_completion_steps": 0.554359310100603,
+        "mean_reward": 154.8505396190476
+      },
+      "timesteps": 900000
+    },
+    {
+      "id": "61656dcb085d2155cc57e9647be3f06b0459be509ca315368619f77d14b01ad3",
+      "snapshot": "reports/policy-selection/candidates/61656dcb085d2155cc57e9647be3f06b0459be509ca315368619f77d14b01ad3/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed3/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "49d545872616f7ee0c1ba6e3b857c1ab5c45d20f574d315f45bea1a4dcd048a9",
+      "normalization_sha256": "15170e0b7881f06faa2853b3efa7a82c177c5e3122be35f6838f7ba0a6aea40f",
+      "report": "reports/policy-selection/candidates/61656dcb085d2155cc57e9647be3f06b0459be509ca315368619f77d14b01ad3/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9206349206349206,
+        "mean_position": 3.8095238095238093,
+        "normalized_completion_steps": 0.5581490096962894,
+        "mean_reward": 150.25068028571428
+      },
+      "timesteps": 800000
+    },
+    {
+      "id": "b53bc410a0e5c92d21a48cfd3174474c2dae2eba39d65e4ffe692a8fd9d73974",
+      "snapshot": "reports/policy-selection/candidates/b53bc410a0e5c92d21a48cfd3174474c2dae2eba39d65e4ffe692a8fd9d73974/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed5/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "76fe1429be4154f31f0e5d0d86edb9b09b93c7f15ae18b47e3cd5ede2b24ec2c",
+      "normalization_sha256": "38a18b7978bf2b5e88b03c43e679390ec724752980f887e5c27eb62965f7ffb8",
+      "report": "reports/policy-selection/candidates/b53bc410a0e5c92d21a48cfd3174474c2dae2eba39d65e4ffe692a8fd9d73974/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9206349206349206,
+        "mean_position": 3.857142857142857,
+        "normalized_completion_steps": 0.6057578941961853,
+        "mean_reward": 141.35993147619047
+      },
+      "timesteps": 400000
+    },
+    {
+      "id": "1f2397fe31429ad026d4426d62812a958e843af1d8449c430a1538cbf4a1c74b",
+      "snapshot": "reports/policy-selection/candidates/1f2397fe31429ad026d4426d62812a958e843af1d8449c430a1538cbf4a1c74b/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-strong-lr0p0002-seed2/part-1/checkpoints/ppo_1200000_steps.zip"
+      ],
+      "model_sha256": "d61157ce87b32bb701cdb1c8e0734f85171763a610a786c90aab6c88f0c997c1",
+      "normalization_sha256": "712f832b862a9306c6e6e521f938a5209b06cbd13d912798a31f2f289613a829",
+      "report": "reports/policy-selection/candidates/1f2397fe31429ad026d4426d62812a958e843af1d8449c430a1538cbf4a1c74b/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9047619047619048,
+        "mean_position": 3.7301587301587307,
+        "normalized_completion_steps": 0.539663440414621,
+        "mean_reward": 154.7297454444445
+      },
+      "timesteps": 1200000
+    },
+    {
+      "id": "fcbdaa351c4cb7a99058b16470a9cb51e5e12c158f49f63bc5c4ac3065a76277",
+      "snapshot": "reports/policy-selection/candidates/fcbdaa351c4cb7a99058b16470a9cb51e5e12c158f49f63bc5c4ac3065a76277/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed2/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "70d692516c19c9d39865c93600f1d7c62ab6a5e6bacc3bd30cbe0e81a2cec86c",
+      "normalization_sha256": "e1b319aa83cfc96c6b4867aee1ae477aa0d41093bdf712c20552692411606e74",
+      "report": "reports/policy-selection/candidates/fcbdaa351c4cb7a99058b16470a9cb51e5e12c158f49f63bc5c4ac3065a76277/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9047619047619048,
+        "mean_position": 3.80952380952381,
+        "normalized_completion_steps": 0.5421300576921488,
+        "mean_reward": 154.18367182539686
+      },
+      "timesteps": 500000
+    },
+    {
+      "id": "3406edb3b774cc358b8222eb8c71703343ebe1380fd2d49bda24de0d45c96972",
+      "snapshot": "reports/policy-selection/candidates/3406edb3b774cc358b8222eb8c71703343ebe1380fd2d49bda24de0d45c96972/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed1/part-1/checkpoints/ppo_200000_steps.zip"
+      ],
+      "model_sha256": "b932b0bccb4fe3d15681b95d57ccf53ee80592934ac8a3eac0e32aab2d0af6dd",
+      "normalization_sha256": "76a81cee6a974c170210bfdde3efb6fb79fcb9a9b22839320b0cbf24bd0892d0",
+      "report": "reports/policy-selection/candidates/3406edb3b774cc358b8222eb8c71703343ebe1380fd2d49bda24de0d45c96972/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9047619047619048,
+        "mean_position": 3.825396825396825,
+        "normalized_completion_steps": 0.561787058909841,
+        "mean_reward": 145.2362569047619
+      },
+      "timesteps": 200000
+    },
+    {
+      "id": "f1b6ba16a910ee1ca63a37116281b95c27d2ce9541d0b4ce8c83a4e131ecb196",
+      "snapshot": "reports/policy-selection/candidates/f1b6ba16a910ee1ca63a37116281b95c27d2ce9541d0b4ce8c83a4e131ecb196/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed2/part-1/checkpoints/ppo_850000_steps.zip"
+      ],
+      "model_sha256": "445638240726ed666f11887374a7d29841cb6c411d3e607610f78a3aea1aef25",
+      "normalization_sha256": "c31702b639354030a99b4932e3f4deda8db0b0d35ef6e265a3a5c83477be3ba5",
+      "report": "reports/policy-selection/candidates/f1b6ba16a910ee1ca63a37116281b95c27d2ce9541d0b4ce8c83a4e131ecb196/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9047619047619048,
+        "mean_position": 3.8571428571428563,
+        "normalized_completion_steps": 0.5463539883452945,
+        "mean_reward": 141.39946958730158
+      },
+      "timesteps": 850000
+    },
+    {
+      "id": "65fe446dad9a2ead4f19f2ad316928e7c94216d0cd7f91836d38cfb2e95dd63c",
+      "snapshot": "reports/policy-selection/candidates/65fe446dad9a2ead4f19f2ad316928e7c94216d0cd7f91836d38cfb2e95dd63c/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-strong-lr0p0002-seed1/part-1/checkpoints/ppo_1300000_steps.zip"
+      ],
+      "model_sha256": "061516a62b54816b14ca0cff75173ebce7cbf2161c07ea38e30ddb511902450b",
+      "normalization_sha256": "aebbc3acdc2412903fee1905a845d2de42a7c4049b10280208c9fdd07f444b7b",
+      "report": "reports/policy-selection/candidates/65fe446dad9a2ead4f19f2ad316928e7c94216d0cd7f91836d38cfb2e95dd63c/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9047619047619048,
+        "mean_position": 3.9047619047619055,
+        "normalized_completion_steps": 0.5685783870351429,
+        "mean_reward": 141.55299287301585
+      },
+      "timesteps": 1300000
+    },
+    {
+      "id": "48919afb43e1ee236719965b7018e9e4af471b6b7aae68ff74c24f1cf94b6586",
+      "snapshot": "reports/policy-selection/candidates/48919afb43e1ee236719965b7018e9e4af471b6b7aae68ff74c24f1cf94b6586/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-control-lr0p0002-seed3/part-1/checkpoints/ppo_1525000_steps.zip"
+      ],
+      "model_sha256": "dca040dd0d06ecf9fcae00cba368fbb4aa1619abf661ca944f701e1c3303d3a1",
+      "normalization_sha256": "529fa8fd53bed38cbd9ef1f7de043664c31493a57287c0a75c96e3243828e462",
+      "report": "reports/policy-selection/candidates/48919afb43e1ee236719965b7018e9e4af471b6b7aae68ff74c24f1cf94b6586/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.9047619047619045,
+        "mean_position": 3.6825396825396823,
+        "normalized_completion_steps": 0.5272651408288672,
+        "mean_reward": 160.8704997936508
+      },
+      "timesteps": 1525000
+    },
+    {
+      "id": "5604ba9fccdd75c00b73ac044cc675ef777731e0e63a95ce192911403653aa15",
+      "snapshot": "reports/policy-selection/candidates/5604ba9fccdd75c00b73ac044cc675ef777731e0e63a95ce192911403653aa15/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-strong-lr0p0002-seed2/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "b3cf1c41f2b71aacc14f70661ba89bc90bb053db61e2b557eae39da496f86ba6",
+      "normalization_sha256": "5306ed8521d496c386acaae57da8e6e794b4e289de1e54e501237aae97252670",
+      "report": "reports/policy-selection/candidates/5604ba9fccdd75c00b73ac044cc675ef777731e0e63a95ce192911403653aa15/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.888888888888889,
+        "mean_position": 3.73015873015873,
+        "normalized_completion_steps": 0.5135616345050228,
+        "mean_reward": 156.331511031746
+      },
+      "timesteps": 1000000
+    },
+    {
+      "id": "b667d16244f61eba0292b9275a76cb228123accb8c40b86d02674219a3c07b78",
+      "snapshot": "reports/policy-selection/candidates/b667d16244f61eba0292b9275a76cb228123accb8c40b86d02674219a3c07b78/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-strong-lr0p0002-seed1/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "064680a063b8325fdfe2bd9e69dfbf3f3147c383bcab414498ef040d5cafa49f",
+      "normalization_sha256": "2dcde5f7e8fdf9bc5ab6df6bdedb2358afa0146af297329c3ff5c2b7818c9eba",
+      "report": "reports/policy-selection/candidates/b667d16244f61eba0292b9275a76cb228123accb8c40b86d02674219a3c07b78/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.888888888888889,
+        "mean_position": 3.8888888888888893,
+        "normalized_completion_steps": 0.5749684704847595,
+        "mean_reward": 142.3838106666667
+      },
+      "timesteps": 1200000
+    },
+    {
+      "id": "01a7fa2aa5b3afe79b4ae0edbb69b72079850e7e4799e8c8f64945841d1076a0",
+      "snapshot": "reports/policy-selection/candidates/01a7fa2aa5b3afe79b4ae0edbb69b72079850e7e4799e8c8f64945841d1076a0/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-mild-lr0p0002-seed1/part-1/checkpoints/ppo_1200000_steps.zip"
+      ],
+      "model_sha256": "e1753028f7ba6814ded1ed9116c76764fc3838e14a43e799ca1ad183227133d2",
+      "normalization_sha256": "040ca9314d321efe1f66e9cbd86181e3450d8b470c3b33ec3aa8199c715ac680",
+      "report": "reports/policy-selection/candidates/01a7fa2aa5b3afe79b4ae0edbb69b72079850e7e4799e8c8f64945841d1076a0/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.888888888888889,
+        "mean_position": 3.9206349206349205,
+        "normalized_completion_steps": 0.5788753385543481,
+        "mean_reward": 134.7694885238095
+      },
+      "timesteps": 1200000
+    },
+    {
+      "id": "c4b39c00601272b151b00582e90cf8271555b6299095d73fa531b83fe23e748c",
+      "snapshot": "reports/policy-selection/candidates/c4b39c00601272b151b00582e90cf8271555b6299095d73fa531b83fe23e748c/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-strong-lr0p0002-seed4/part-1/checkpoints/ppo_1200000_steps.zip"
+      ],
+      "model_sha256": "31a039769fb7c569ad92e32550fa20ac709db0c4a53046c173393bb8d39932e0",
+      "normalization_sha256": "86ac9fbba2e01863dc04b0b2f11df4207836691680b276109b1622b3efa539f4",
+      "report": "reports/policy-selection/candidates/c4b39c00601272b151b00582e90cf8271555b6299095d73fa531b83fe23e748c/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8888888888888887,
+        "mean_position": 3.6349206349206353,
+        "normalized_completion_steps": 0.54879314565642,
+        "mean_reward": 153.6674529365079
+      },
+      "timesteps": 1200000
+    },
+    {
+      "id": "9d5ba0f858e415df56382ef942ca99184e1e3bbb09fe8d1f93f0167523889659",
+      "snapshot": "reports/policy-selection/candidates/9d5ba0f858e415df56382ef942ca99184e1e3bbb09fe8d1f93f0167523889659/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed1/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "ca9464d3ab524c7f6520d98f7b29d920ae7487f32ecc394be7f29fd598641ca4",
+      "normalization_sha256": "8274d6173951ade9bdd1a151fb39a54642314d3053676c12f0115d446b889027",
+      "report": "reports/policy-selection/candidates/9d5ba0f858e415df56382ef942ca99184e1e3bbb09fe8d1f93f0167523889659/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8888888888888887,
+        "mean_position": 3.7301587301587307,
+        "normalized_completion_steps": 0.5230203596061622,
+        "mean_reward": 145.46926206349204
+      },
+      "timesteps": 400000
+    },
+    {
+      "id": "73a997d28f24773d94ff90dfecc58fb536a79b96d158f1c85cab944260d1621c",
+      "snapshot": "reports/policy-selection/candidates/73a997d28f24773d94ff90dfecc58fb536a79b96d158f1c85cab944260d1621c/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-strong-lr0p0002-seed3/part-1/checkpoints/ppo_1525000_steps.zip"
+      ],
+      "model_sha256": "b2fe5b33856d50416007c2c47929ee76a5c39177d823ce58a1c4263b54d4a462",
+      "normalization_sha256": "0a3479a03f9f1f47fda0d2df60ba06a02d637b8796155a1315149a1d7f1fdeb4",
+      "report": "reports/policy-selection/candidates/73a997d28f24773d94ff90dfecc58fb536a79b96d158f1c85cab944260d1621c/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8888888888888887,
+        "mean_position": 3.793650793650794,
+        "normalized_completion_steps": 0.568279586566278,
+        "mean_reward": 147.50664546031746
+      },
+      "timesteps": 1525000
+    },
+    {
+      "id": "177e7cb36a7b6adb4c9eae3e5393e84f258283a55657006414ae1972fd60b2be",
+      "snapshot": "reports/policy-selection/candidates/177e7cb36a7b6adb4c9eae3e5393e84f258283a55657006414ae1972fd60b2be/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed3/part-1/checkpoints/ppo_1100000_steps.zip"
+      ],
+      "model_sha256": "20c3ac8498dc1c0b7026fd30d7a10e41a544ea8acb949291587532538fb15dc9",
+      "normalization_sha256": "c6911dd62739eb1310d66e416b828a3f474755f04ae2cfbdbd28611399272a21",
+      "report": "reports/policy-selection/candidates/177e7cb36a7b6adb4c9eae3e5393e84f258283a55657006414ae1972fd60b2be/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8730158730158729,
+        "mean_position": 3.746031746031746,
+        "normalized_completion_steps": 0.5301048200063575,
+        "mean_reward": 142.72769285714284
+      },
+      "timesteps": 1100000
+    },
+    {
+      "id": "1daca68ddd0990bd063c835c8f41871dbcde537b54b7b28908050fd24cc7d88e",
+      "snapshot": "reports/policy-selection/candidates/1daca68ddd0990bd063c835c8f41871dbcde537b54b7b28908050fd24cc7d88e/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-control-lr0p0002-seed1/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "db26bc962098ec57d757a4bd8e017732dd3c31e7cce9fa379d1cf6d39cd1f229",
+      "normalization_sha256": "fc2480bd304cae5c980b75e02810e7c9e1cf81322171dfb9edda1772678abd10",
+      "report": "reports/policy-selection/candidates/1daca68ddd0990bd063c835c8f41871dbcde537b54b7b28908050fd24cc7d88e/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8730158730158729,
+        "mean_position": 3.825396825396825,
+        "normalized_completion_steps": 0.5728040670055151,
+        "mean_reward": 133.19779139682538
+      },
+      "timesteps": 1300000
+    },
+    {
+      "id": "faef0e153ffe22e69ee7ffe92812ffab0d90ae29eeb0b582f0ccff2d497ee44d",
+      "snapshot": "reports/policy-selection/candidates/faef0e153ffe22e69ee7ffe92812ffab0d90ae29eeb0b582f0ccff2d497ee44d/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed2/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "11110b2384bdd544ac0c2b42e2c5dbb44529a79e3ff9ddf94c0cdb54ec48f4ef",
+      "normalization_sha256": "d14ad54891679cd656e6d832dd86679bd08b1e5c5fa9ec9005ad5e2f0c06365a",
+      "report": "reports/policy-selection/candidates/faef0e153ffe22e69ee7ffe92812ffab0d90ae29eeb0b582f0ccff2d497ee44d/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8571428571428573,
+        "mean_position": 3.777777777777778,
+        "normalized_completion_steps": 0.5210505061956842,
+        "mean_reward": 137.38103723809522
+      },
+      "timesteps": 300000
+    },
+    {
+      "id": "2ba52e44b08b7ab2354c5c0f36f4fef499bbdb55d4f92f8d6060c2d9bce26c3d",
+      "snapshot": "reports/policy-selection/candidates/2ba52e44b08b7ab2354c5c0f36f4fef499bbdb55d4f92f8d6060c2d9bce26c3d/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-control-lr0p0002-seed3/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "41d9751aea4b5bdaf1f044f65dc368912ef1d65daeefc31dd310e18ad8d60c02",
+      "normalization_sha256": "02970ba8dce9d7f9be774f2e73ab63ed54c20e189f1cf72e84930780fea685f6",
+      "report": "reports/policy-selection/candidates/2ba52e44b08b7ab2354c5c0f36f4fef499bbdb55d4f92f8d6060c2d9bce26c3d/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8571428571428571,
+        "mean_position": 3.587301587301587,
+        "normalized_completion_steps": 0.5094154996236384,
+        "mean_reward": 146.65432147619043
+      },
+      "timesteps": 1400000
+    },
+    {
+      "id": "c722e7639370ac265aa6e408a164e856ab58c52e1b0555d78eda6621745cfc95",
+      "snapshot": "reports/policy-selection/candidates/c722e7639370ac265aa6e408a164e856ab58c52e1b0555d78eda6621745cfc95/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-control-lr0p0002-seed1/part-1/checkpoints/ppo_1300000_steps.zip"
+      ],
+      "model_sha256": "74d32aa6c0313e5f06839100e91f5fd2dd82f7eed8340ebfb91db54a1713c95f",
+      "normalization_sha256": "fc2480bd304cae5c980b75e02810e7c9e1cf81322171dfb9edda1772678abd10",
+      "report": "reports/policy-selection/candidates/c722e7639370ac265aa6e408a164e856ab58c52e1b0555d78eda6621745cfc95/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8571428571428571,
+        "mean_position": 3.841269841269841,
+        "normalized_completion_steps": 0.5479022826531333,
+        "mean_reward": 130.4702712222222
+      },
+      "timesteps": 1300000
+    },
+    {
+      "id": "b05ad684ab1d064bc8f7bca0a49efe46190a366515fe5142d2b3a81a6c6bcb0d",
+      "snapshot": "reports/policy-selection/candidates/b05ad684ab1d064bc8f7bca0a49efe46190a366515fe5142d2b3a81a6c6bcb0d/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-mild-lr0p0002-seed1/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "fdd6ed69625336acc9fccc39ba00210b1b689761a2232abd37e330d21a7fa684",
+      "normalization_sha256": "016326c3dfc93db51352df854451cabfe6f0f0c8a52e29dd2efe694a8bce24f0",
+      "report": "reports/policy-selection/candidates/b05ad684ab1d064bc8f7bca0a49efe46190a366515fe5142d2b3a81a6c6bcb0d/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8571428571428571,
+        "mean_position": 3.8730158730158726,
+        "normalized_completion_steps": 0.5752675676898055,
+        "mean_reward": 130.05599795238095
+      },
+      "timesteps": 1100000
+    },
+    {
+      "id": "c1e4d46a1285537be893da02d6f23edfc15e8af4d54d7da5003dfd5dff45c12d",
+      "snapshot": "reports/policy-selection/candidates/c1e4d46a1285537be893da02d6f23edfc15e8af4d54d7da5003dfd5dff45c12d/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed5/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "6985922ac39dbbddd10fbe5823fc8aab4f98687543fa0f7662be892afee90b54",
+      "normalization_sha256": "5a2fb0b032732e043589422f4e1be6ab41cf487284768a547c8b3e8e80abf85d",
+      "report": "reports/policy-selection/candidates/c1e4d46a1285537be893da02d6f23edfc15e8af4d54d7da5003dfd5dff45c12d/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8412698412698413,
+        "mean_position": 3.8412698412698414,
+        "normalized_completion_steps": 0.5370614075807423,
+        "mean_reward": 126.35101092063492
+      },
+      "timesteps": 400000
+    },
+    {
+      "id": "95eaed2157bf03ba9000fc7219149ca3551dea5043be5548d4471efc224b87cb",
+      "snapshot": "reports/policy-selection/candidates/95eaed2157bf03ba9000fc7219149ca3551dea5043be5548d4471efc224b87cb/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed3/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "12829991e2fb65ed8d496e16d5b483d33605fa05dc03920c10f4ac863f832194",
+      "normalization_sha256": "6f8f6d5af4c6c303871b84f36570967011c428384948dac3e1d9d4447f7ccff4",
+      "report": "reports/policy-selection/candidates/95eaed2157bf03ba9000fc7219149ca3551dea5043be5548d4471efc224b87cb/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8412698412698412,
+        "mean_position": 3.682539682539683,
+        "normalized_completion_steps": 0.5147744482657455,
+        "mean_reward": 137.54237050793654
+      },
+      "timesteps": 300000
+    },
+    {
+      "id": "4e1d8c0e95d56af98261c2e4f27bd06137c0dc98f802ccdc0aae63c1e345ba43",
+      "snapshot": "reports/policy-selection/candidates/4e1d8c0e95d56af98261c2e4f27bd06137c0dc98f802ccdc0aae63c1e345ba43/model.zip",
+      "sources": [
+        "runs/reward-ablation-v1-control-lr0p0002-seed1/part-1/final_model.zip"
+      ],
+      "model_sha256": "ac30e573fbb39e7aded0d9083b508ea74b237a8a19c16151065f186bd7b7cc7e",
+      "normalization_sha256": "83fb7c9ab880546b962913de1ae9738dc6e389be57b232779ea88ff566ac01ba",
+      "report": "reports/policy-selection/candidates/4e1d8c0e95d56af98261c2e4f27bd06137c0dc98f802ccdc0aae63c1e345ba43/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.8412698412698412,
+        "mean_position": 3.793650793650794,
+        "normalized_completion_steps": 0.5400251531867059,
+        "mean_reward": 129.991189015873
+      },
+      "timesteps": 1301760
+    },
+    {
+      "id": "c0597fea3b6ea1f383b08255325232343a8d0b931a8377097cab02da6d5cfde0",
+      "snapshot": "reports/policy-selection/candidates/c0597fea3b6ea1f383b08255325232343a8d0b931a8377097cab02da6d5cfde0/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0002-seed1/part-1/checkpoints/ppo_800000_steps.zip"
+      ],
+      "model_sha256": "34be2fc3ae4c4e1595d634373f2d9189f99094c3b6cef2864486fdee67422503",
+      "normalization_sha256": "0a83c718115872e780e8d0cecb4debeca19c895d7c840f4dc8733be2e2d8c9e9",
+      "report": "reports/policy-selection/candidates/c0597fea3b6ea1f383b08255325232343a8d0b931a8377097cab02da6d5cfde0/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.7936507936507935,
+        "mean_position": 3.936507936507936,
+        "normalized_completion_steps": 0.5854082930408815,
+        "mean_reward": 112.71081373015875
+      },
+      "timesteps": 800000
+    },
+    {
+      "id": "300ae46c1de2b350d717ae126754b740b864ddc871535092e11d56920a02f6fa",
+      "snapshot": "reports/policy-selection/candidates/300ae46c1de2b350d717ae126754b740b864ddc871535092e11d56920a02f6fa/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed5/part-1/checkpoints/ppo_800000_steps.zip"
+      ],
+      "model_sha256": "16abfd043a5945e3a0e8c5207f3c322aca4d3231dfb82d21dc5614f10356dda5",
+      "normalization_sha256": "8ba3b78071fe627d428bba7f42a7f3596b88e7f36d1eb54d4bcd62f5f06e983c",
+      "report": "reports/policy-selection/candidates/300ae46c1de2b350d717ae126754b740b864ddc871535092e11d56920a02f6fa/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.7777777777777777,
+        "mean_position": 3.8412698412698414,
+        "normalized_completion_steps": 0.5084320523283764,
+        "mean_reward": 115.85478685714283
+      },
+      "timesteps": 800000
+    },
+    {
+      "id": "91b4e76e1305591796053b94474f8a7f68fbe769df16e8382feb34552469624d",
+      "snapshot": "reports/policy-selection/candidates/91b4e76e1305591796053b94474f8a7f68fbe769df16e8382feb34552469624d/model.zip",
+      "sources": [
+        "runs/all-tracks-v1-lr0p0001-seed1/part-1/best/best_model.zip"
+      ],
+      "model_sha256": "8f7155ddf55a0c9dfafb3cc395450217c4a4f9cd29a0fa1d16fefb94d6fd3612",
+      "normalization_sha256": "dbfede834a019e82e88f02449a62256aed8fbfd5b3aa77fd8057bd938cdc8d36",
+      "report": "reports/policy-selection/candidates/91b4e76e1305591796053b94474f8a7f68fbe769df16e8382feb34552469624d/evaluation-b03158ea2f4e691b8aa3389b2f7a1d011f658410c3d110de5c3d388210b8dc52.json",
+      "summary": {
+        "finish_rate": 0.6825396825396826,
+        "mean_position": 3.8888888888888884,
+        "normalized_completion_steps": 0.5873362243421321,
+        "mean_reward": 86.79311366666666
+      },
+      "timesteps": 100000
+    }
+  ],
+  "failed": []
+}

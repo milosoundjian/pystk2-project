@@ -10,6 +10,7 @@ from stable_baselines3.common.vec_env import SubprocVecEnv
 
 from ..pystk_actor import env_name, player_name
 from ..observations import (
+    ContinuousDriving,
     DisableRescue,
     DrivingActions,
     NumericObservations,
@@ -27,12 +28,13 @@ def make_env(
     recovery=None,
     render_mode=None,
     reward=None,
+    action_mode="multidiscrete",
 ):
     settings = dict(settings)
     tracks = settings.pop("tracks", None)
     kart = settings.pop("kart", "")
     env = gym.make(
-        env_name,
+        "supertuxkart/flattened-v0" if action_mode == "continuous" else env_name,
         agent=AgentSpec(name=player_name, use_ai=False, rank_start=None, kart=kart),
         render_mode=render_mode,
         use_subprocess=False,
@@ -52,9 +54,11 @@ def make_env(
     if recovery and recovery.get("enabled", False):
         options = {k: v for k, v in recovery.items() if k != "enabled"}
         env = GatedRecovery(env, automatic=driving_only, **options)
-    elif disable_rescue:
+    elif disable_rescue and action_mode != "continuous":
         env = DisableRescue(env)
-    if driving_only:
+    if action_mode == "continuous":
+        env = ContinuousDriving(env)
+    elif driving_only:
         env = DrivingActions(env)
     return Monitor(env)
 
@@ -68,6 +72,7 @@ def make_vec_env(
     recovery=None,
     render_mode=None,
     reward=None,
+    action_mode="multidiscrete",
 ):
     # Separate workers also keep training and evaluation races isolated.
     env = SubprocVecEnv(
@@ -80,6 +85,7 @@ def make_vec_env(
                 recovery,
                 render_mode,
                 reward,
+                action_mode,
             )
             for _ in range(n_envs)
         ],

@@ -4,16 +4,27 @@ import gymnasium as gym
 import numpy as np
 
 
+EXCLUDED_TRACKS = frozenset({"minigolf", "mines", "stk_enterprise", "xr591"})
+
+
+def resolve_tracks(tracks, available):
+    """Apply mandatory competition exclusions to automatic and explicit sets."""
+    available = sorted(set(available) - EXCLUDED_TRACKS)
+    selected = available if tracks == "all" else [track for track in tracks if track not in EXCLUDED_TRACKS]
+    if not selected:
+        raise ValueError("No eligible tracks remain after excluding minigolf, mines, stk_enterprise and xr591")
+    if len(set(selected)) != len(selected):
+        raise ValueError("Tracks must be unique")
+    unknown = set(selected) - set(available)
+    if unknown:
+        raise ValueError(f"Unknown or unavailable tracks: {sorted(unknown)}")
+    return selected
+
+
 class TrackSampler(gym.Wrapper):
     def __init__(self, env, tracks):
         super().__init__(env)
-        available = sorted(env.unwrapped.TRACKS)
-        self.tracks = available if tracks == "all" else list(tracks)
-        if not self.tracks or len(set(self.tracks)) != len(self.tracks):
-            raise ValueError("Tracks must be nonempty and unique")
-        unknown = set(self.tracks) - set(available)
-        if unknown:
-            raise ValueError(f"Unknown tracks: {sorted(unknown)}")
+        self.tracks = resolve_tracks(tracks, env.unwrapped.TRACKS)
         self._rng = np.random.default_rng()
         self._remaining = []
         self._forced_track = None

@@ -43,6 +43,39 @@ class ToyRace(gym.Env):
 
 
 class PipelineTests(unittest.TestCase):
+    def test_benchmark_filters_excluded_tracks_before_forcing_track(self):
+        from pystk2_project.training.benchmark import evaluate_tracks
+        from unittest.mock import patch
+        env = Mock()
+        env.env_method.return_value = [["lighthouse"]]
+        metrics = {"finished": 1., "final_position": 2., "normalized_steps": .5,
+                   "mean_speed": 20., "throttle_brake_fraction": 0., "rescue_count": 0}
+        def evaluate(*args, **kwargs):
+            kwargs["callback"]({"done": True, "info": {"race_metrics": metrics}}, {})
+            return [10.], [400]
+        with patch("pystk2_project.training.benchmark.evaluate_policy", side_effect=evaluate):
+            result = evaluate_tracks(Mock(), env, ["mines", "lighthouse", "xr591"], 1, 42)
+        self.assertEqual(result["tracks"], ["lighthouse"])
+        self.assertEqual(env.env_method.call_args_list[-1].args, ("set_track", "lighthouse"))
+
+
+    def test_competition_exclusions_apply_to_all_and_explicit_tracks(self):
+        from pystk2_project.training.tracks import TrackSampler, EXCLUDED_TRACKS, resolve_tracks
+        base = ToyRace()
+        base.TRACKS = ["lighthouse", "abyss", *sorted(EXCLUDED_TRACKS)]
+        for requested in ("all", base.TRACKS):
+            env = TrackSampler(base, requested)
+            self.assertEqual(set(env.available_tracks()), {"lighthouse", "abyss"})
+            for _ in range(10):
+                self.assertNotIn(env.reset()[1]["track"], EXCLUDED_TRACKS)
+            for track in EXCLUDED_TRACKS:
+                with self.assertRaises(ValueError):
+                    env.set_track(track)
+        self.assertEqual(resolve_tracks(["mines", "lighthouse"], base.TRACKS), ["lighthouse"])
+        with self.assertRaisesRegex(ValueError, "No eligible tracks"):
+            resolve_tracks(sorted(EXCLUDED_TRACKS), base.TRACKS)
+
+
     def test_reward_configs_change_only_the_position_time_cost(self):
         from pystk2_project.training.config import load_config
         baseline = load_config("configs/ppo-all-tracks.toml")

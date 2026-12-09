@@ -2,6 +2,7 @@
 
 from .actors import make_ppo_actor
 from .observations import (
+    ContinuousDriving,
     DisableRescue,
     DrivingActions,
     NumericObservations,
@@ -9,6 +10,7 @@ from .observations import (
 )
 
 env_name = "supertuxkart/flattened_multidiscrete-v0"
+action_mode = "multidiscrete"
 player_name = "PPO"
 driving_only = False
 disable_rescue = True
@@ -22,9 +24,11 @@ def get_wrappers():
     if recovery and recovery.get("enabled", False):
         options = {k: v for k, v in recovery.items() if k != "enabled"}
         wrappers.append(partial(GatedRecovery, automatic=driving_only, **options))
-    elif disable_rescue:
+    elif disable_rescue and action_mode != "continuous":
         wrappers.append(DisableRescue)
-    if driving_only:
+    if action_mode == "continuous":
+        wrappers.append(ContinuousDriving)
+    elif driving_only:
         wrappers.append(DrivingActions)
     return wrappers
 

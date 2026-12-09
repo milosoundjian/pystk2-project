@@ -22,6 +22,11 @@ def load_config(path):
     for key in ("normalize", "driving_only", "disable_rescue"):
         if not isinstance(training[key], bool):
             raise ValueError(f"training.{key} must be a boolean")
+    training.setdefault("action_mode", "multidiscrete")
+    if training["action_mode"] not in ("multidiscrete", "continuous"):
+        raise ValueError("training.action_mode must be multidiscrete or continuous")
+    if training["action_mode"] == "continuous" and not training["driving_only"]:
+        raise ValueError("Continuous mode currently requires driving_only = true")
     recovery = training.get("recovery")
     if recovery is not None:
         allowed = {"enabled", "stuck_steps", "cooldown_steps", "min_progress"}

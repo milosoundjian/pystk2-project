@@ -18,12 +18,17 @@ while [[ $# -gt 0 ]]; do
     esac
  done
 
+if [[ "$reward_start_mode" == fresh && -n "$checkpoint_steps" ]]; then
+    echo "Error: --checkpoint-steps is not applicable to a fresh-start sweep." >&2
+    exit 1
+fi
+
 # All sources share NFS storage. Check every source host before any snapshot or
 # launch: the destination host may differ from the host that trained the source.
 if ! "$dry_run"; then
     status=0
     for machine in "${source_machines[@]}"; do
-        checks=("$source_experiment_name" "$experiment_name")
+        checks=("$source_experiment_name" "$experiment_name" "${previous_reward_experiment:-$experiment_name}")
         command="cd $(shell_quote "$remote_project_dir") && $(quote_command bash remote_scripts/run_experiment.sh --check-stopped "${checks[@]}")"
         if ! ssh -o BatchMode=yes -o ConnectTimeout=10 "$machine" "$command"; then status=1; fi
     done
@@ -35,7 +40,7 @@ fi
 # Freeze all four source policies before starting any destination job. This also
 # catches a wrong source experiment name or missing checkpoint without launching
 # a partial sweep. All machines see the same shared snapshots.
-if ! "$dry_run" && ! "$continuing"; then
+if ! "$dry_run" && ! "$continuing" && [[ "$reward_start_mode" == fork ]]; then
     python="${remote_python:-$remote_project_dir/.venv/bin/python}"
     frozen=" "
     for i in "${!machines[@]}"; do
@@ -56,10 +61,13 @@ status=0
 for i in "${!machines[@]}"; do
     machine="${machines[$i]}"
     name="$(reward_job_name "$i")"
-    mode=(--fork-from "$(reward_source_name "$i")" --branch-point "$branch_point")
+    mode=(--fresh)
+    if [[ "$reward_start_mode" == fork ]]; then
+        mode=(--fork-from "$(reward_source_name "$i")" --branch-point "$branch_point")
+    fi
     if "$continuing"; then
         mode=(--continue)
-    elif [[ -n "$checkpoint_steps" ]]; then
+    elif [[ -n "$checkpoint_steps" && "$reward_start_mode" == fork ]]; then
         mode+=(--checkpoint-steps "$checkpoint_steps")
     fi
     command=(bash remote_scripts/run_experiment.sh "${seeds[$i]}" "${learning_rates[$i]}"
@@ -67,7 +75,7 @@ for i in "${!machines[@]}"; do
         "${mode[@]}" --timesteps "$total_timesteps" --n-envs "$n_envs")
     if [[ -n "$remote_python" ]]; then command+=(--python "$remote_python"); fi
     remote_command="cd $(shell_quote "$remote_project_dir") && $(quote_command "${command[@]}")"
-    if "$continuing"; then origin="$name latest part"; else origin="$(reward_source_name "$i")"; fi
+    if "$continuing"; then origin="$name latest part"; elif [[ "$reward_start_mode" == fresh ]]; then origin="fresh random policy"; else origin="$(reward_source_name "$i")"; fi
     echo "$machine: $name ($total_timesteps additional steps; source $origin)"
     if "$dry_run"; then
         printf 'ssh %s %s\n' "$(shell_quote "$machine")" "$(shell_quote "$remote_command")"

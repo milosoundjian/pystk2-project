@@ -98,6 +98,11 @@ class GatedRecovery(ActionObservationWrapper):
         flattener = env.get_wrapper_attr("observation_flattener")
         index = flattener.continuous_keys.index("distance_down_track")
         self.distance_index = int(flattener.indices[index])
+        if isinstance(env.action_space, gym.spaces.Dict):
+            keys = env.get_wrapper_attr("action_flattener").discrete_keys
+            self.rescue_index = keys.index("rescue")
+        else:
+            self.rescue_index = 5
         self.stuck_threshold = stuck_steps
         self.cooldown_steps = cooldown_steps
         self.min_progress = min_progress
@@ -124,13 +129,45 @@ class GatedRecovery(ActionObservationWrapper):
         return observation
 
     def action(self, action):
-        result = np.array(action, dtype=np.int64, copy=True)
-        requested = self.automatic or bool(result[5])
+        if isinstance(action, dict):
+            result = {key: np.array(value, copy=True) for key, value in action.items()}
+            buttons = result["discrete"]
+        else:
+            result = np.array(action, dtype=np.int64, copy=True)
+            buttons = result
+        requested = self.automatic or bool(buttons[self.rescue_index])
         allowed = self.stuck >= self.stuck_threshold and self.cooldown == 0
-        result[5] = int(requested and allowed)
-        if result[5]:
+        buttons[self.rescue_index] = int(requested and allowed)
+        if buttons[self.rescue_index]:
             self.cooldown = self.cooldown_steps
             self.stuck = 0
-            # A rescue can move the kart backwards; measure fresh progress after it.
             self.anchor = None
         return result
+
+
+class ContinuousDriving(gym.ActionWrapper):
+    """Two normalized continuous controls; all five buttons default to off.
+
+    Policy actions are [throttle, steering] in [-1, 1]. Throttle is mapped to
+    [0, 1]; steering stays in [-1, 1]. An inner recovery gate may pulse rescue.
+    """
+
+    def __init__(self, env):
+        super().__init__(env)
+        space = env.action_space
+        if not isinstance(space, gym.spaces.Dict) or set(space.spaces) != {"continuous", "discrete"}:
+            raise ValueError("ContinuousDriving expects the flattened hybrid STK action space")
+        flattener = env.get_wrapper_attr("action_flattener")
+        if flattener.continuous_keys != ["acceleration", "steer"] or flattener.discrete_keys != ["brake", "drift", "fire", "nitro", "rescue"]:
+            raise ValueError("Unexpected STK control order")
+        self.controls = space["continuous"]
+        self.buttons = space["discrete"]
+        self.action_space = gym.spaces.Box(-1., 1., shape=(2,), dtype=np.float32)
+
+    def action(self, action):
+        action = np.asarray(action, dtype=np.float32)
+        if action.shape != (2,) or not np.isfinite(action).all():
+            raise ValueError("Expected two finite continuous controls")
+        scaled = self.controls.low + (np.clip(action, -1, 1) + 1.) * .5 * (self.controls.high - self.controls.low)
+        return {"continuous": scaled.astype(np.float32),
+                "discrete": np.zeros_like(self.buttons.nvec, dtype=self.buttons.dtype)}

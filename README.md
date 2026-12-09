@@ -332,7 +332,7 @@ finish flags and positions, are saved in `evaluations/evaluations.npz`.
 ## Independent all-track runs on remote machines
 
 Use `configs/ppo-all-tracks.toml` on **every machine**. It trains on all installed
-race tracks from the start (21 in the currently installed assets), with no
+eligible race tracks from the start (17 of the 21 installed tracks), with no
 single-track curriculum. One shuffled cycle includes each track once per worker.
 This balances episodes, not simulation steps: longer tracks consume more steps.
 `coverage/train/<track>/episodes` and `/steps` show completed-episode coverage.
@@ -402,7 +402,7 @@ uv run python -m pystk2_project.training.evaluate \
   --output reports/all-lr2e4-seed42.json
 ```
 
-`--episodes` means episodes **per track**: ten across 21 tracks is 210 races.
+`--episodes` means episodes **per track**: ten across 17 eligible tracks is 170 races.
 Reports contain per-track results, track-balanced summary scores, checkpoint
 hashes, and a benchmark-protocol fingerprint. Selection uses seed 10042,
 validation uses 20042, and test uses 30042, with deterministic offsets per track.
@@ -500,3 +500,171 @@ bash remote_scripts/launch_reward_sweep.sh
 See [the reward-sweep workflow](remote_scripts/README.md)
 for the stop/sync commands, source selection, later continuation, and common
 validation benchmark.
+
+## Select and export a policy from copied remote runs
+
+Copy the remote run folders into `runs/`, keeping each checkpoint's matching
+`.normalization.npz` file. Selectors do not infer missing statistics or use a
+newer checkpoint's statistics for an older policy.
+
+List the candidates without starting races:
+
+```sh
+uv run python scripts/select_best_policy.py --runs runs --list
+```
+
+Evaluate them on the same all-track validation benchmark and export the winner:
+
+```sh
+uv run python scripts/select_best_policy.py \
+  --runs runs --episodes 3 --output dist/submission
+```
+
+This evaluates each run/part's saved best policy, final policy, and latest
+periodic checkpoint, removing byte-identical policy/statistics duplicates.
+Older periodic checkpoints are omitted by default to keep selection manageable;
+add `--all-checkpoints` to evaluate every saved periodic policy as well.
+The winner is the strongest **evaluated candidate**, not a guarantee of the best
+policy on every future race. Original checkpoints are not edited.
+
+Every candidate uses the same config (`configs/ppo-all-tracks.toml` by default),
+validation seeds, tracks, opponents, and episode count. Each policy retains its
+own frozen observation normalization and inference/recovery settings. Ranking
+uses finish rate, then mean final position, then normalized completion steps;
+training rewards from different reward variants are not compared. The selector
+performs actual races rather than trusting incomparable historical reward logs.
+Three episodes per track across 17 eligible tracks means 51 races per unique candidate,
+so selection can take a while. `--episodes 1` is faster but gives a noisier ranking.
+`--track lighthouse` is available for a small diagnostic run; omit it when
+selecting an all-track submission.
+
+The script saves these outside the upload directory:
+
+```text
+reports/policy-selection/
+    leaderboard.json              # Ranked successful candidates and failures
+    winner.json                   # Original paths, winning snapshot, and scores
+    benchmark-<signature>.toml    # Common evaluation configuration
+    candidates/<id>/
+        model.zip
+        model.normalization.npz
+        evaluation-<signature>.json
+        evaluation-<signature>.log
+```
+
+Candidate snapshots are stable local copies. Valid cached evaluation reports
+are reused when rerunning with the same benchmark settings and code. Interrupted
+selection can therefore resume with the same command if no export was created.
+Corrupt/incompatible policies are recorded as failures; selection continues.
+Each candidate has a 900-second timeout by default (`--timeout` overrides it),
+and its evaluator/worker process group is terminated on timeout or interruption.
+The printed log path shows per-track progress while a candidate is running.
+
+`dist/submission/` contains only the winner's flat inference files, weights and
+normalization statistics. It is never overwritten; choose another `--output`
+if a previous export already exists. The script does **not** upload or deploy.
+Check the selected export using the platform-pinned runtime before submitting:
+
+```sh
+uv run scripts/check_submission.py dist/submission
+```
+
+The local selector uses the project's environment version; this check separately
+verifies compatibility with the submission runtime. To watch the selected policy
+through the training-style environment, use the `snapshot` and `benchmark_config`
+paths recorded in `winner.json` with `training.evaluate --render`.
+
+## Continuous throttle and steering baseline
+
+`configs/ppo-continuous-all-tracks.toml` is a separate, from-scratch experiment:
+
+- Every track, with balanced episode sampling.
+- One learning kart and three built-in AIs, difficulty 2, pinned `tux` vehicle.
+- Two **continuous** policy outputs; no acceleration or steering discretization.
+- Brake, drift, fire and nitro held off. Rescue is automatic only through the
+  existing stall detector/cooldown; it is not learned.
+- Continuous-observation normalization, the flat-cost racing reward, and the
+  existing 64×64 actor/critic baseline. Older configurations remain unchanged.
+
+The policy action is a two-element Box in `[-1, 1]`: throttle is mapped smoothly
+to physical acceleration `[0, 1]`, and steering maps to `[-1, 1]`. The underlying
+`flattened-v0` environment retains the buttons so gated recovery can pulse rescue;
+all other buttons stay zero. `action_mode = "continuous"` is recorded in each
+checkpoint and used by evaluation/export. The older `driving_only = true` option
+without this mode still uses discretized acceleration/steering.
+
+Start a local 50,000-step trial:
+
+```sh
+uv run pystk2-train --config configs/ppo-continuous-all-tracks.toml \
+  --timesteps 50000 --run-dir runs/ppo-continuous-local
+```
+
+This is an early learning/pipeline trial, not an expectation of competitive
+performance across all 17 eligible tracks. PPO rounds the budget to rollout batches.
+Evaluation runs every 50,000 steps, with one episode per track in this config;
+checkpoints are saved every 25,000 steps.
+
+Watch training in another terminal:
+
+```sh
+uv run tensorboard --logdir runs
+```
+
+After the trial finishes, watch it in the same environment as training:
+
+```sh
+uv run python -m pystk2_project.training.evaluate \
+  --config configs/ppo-continuous-all-tracks.toml \
+  --model runs/ppo-continuous-local/final_model.zip \
+  --track lighthouse --episodes 3 --render
+```
+
+Use another track name to inspect other tracks. Resume this continuous policy
+for a longer run with the same config and a new output directory:
+
+```sh
+uv run pystk2-train --config configs/ppo-continuous-all-tracks.toml \
+  --resume runs/ppo-continuous-local/final_model.zip \
+  --timesteps 1000000 --run-dir runs/ppo-continuous-long
+```
+
+Export, policy selection, and normalization companions work as before. Direct
+resume from an older MultiDiscrete checkpoint is rejected because the action
+space and policy distribution changed. For a later remote deployment, use the
+generic remote launcher with this config and a new experiment name, initially
+without a bootstrap checkpoint. The existing reward-ablation scripts and jobs
+are left unchanged.
+
+### Remote continuous-control reward comparison
+
+`launch_continuous_sweep.sh` starts 12 fresh continuous-control policies: original
+environment reward, flat-cost control, and position-dependent time cost, each
+with seeds 1–4 at learning rate 0.0002. All run on every track. Default budget is
+1,500,000 steps per run; no old discrete checkpoints are reused.
+
+After stopping previous jobs and syncing the updated source/config/scripts:
+
+```sh
+bash remote_scripts/launch_continuous_sweep.sh --dry-run
+bash remote_scripts/launch_continuous_sweep.sh
+```
+
+Use `close_continuous_sweep.sh` to stop this sweep, or
+`launch_continuous_sweep.sh --continue --timesteps 3000000` to add training later.
+See [remote_scripts/README.md](remote_scripts/README.md) for machine/reward mapping,
+stop/sync commands and common validation settings.
+
+### Mandatory track exclusions
+
+Training, checkpoint evaluation, standalone evaluation and policy selection
+exclude `minigolf`, `mines`, `stk_enterprise` and `xr591`. `tracks = "all"` now
+means all eligible tracks (17 in the installed 21-track catalogue). Explicit
+lists are filtered too, and explicitly selecting an excluded track fails if
+no eligible tracks remain. The same shared resolver is used in training and
+evaluation; there is no configuration override that re-enables excluded tracks.
+
+Sync the updated `src/` to the remote project before starting the next sweep.
+Existing running Python processes and historical reports are not rewritten; new
+processes use the exclusions. Benchmark signatures change, so old 21-track
+selection reports are not reused as new 17-track results.

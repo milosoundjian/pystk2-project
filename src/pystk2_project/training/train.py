@@ -100,8 +100,8 @@ def main():
         previous = getattr(
             resumed, "_pystk_settings", {"normalize": False, "driving_only": False}
         )
-        previous = {**previous, "disable_rescue": previous.get("disable_rescue", False)}
-        if any(settings[key] != previous[key] for key in ("normalize", "driving_only")):
+        previous = {**previous, "disable_rescue": previous.get("disable_rescue", False), "action_mode": previous.get("action_mode", "multidiscrete")}
+        if any(settings[key] != previous[key] for key in ("normalize", "driving_only", "action_mode")):
             raise ValueError(
                 "Resume preprocessing/action settings differ; start a fresh run or use the original settings"
             )
@@ -114,6 +114,7 @@ def main():
         settings["disable_rescue"],
         settings.get("recovery"),
         reward=config.get("reward"),
+        action_mode=settings.get("action_mode", "multidiscrete"),
     )
     (output / "train_tracks.json").write_text(
         json.dumps(env.env_method("available_tracks")[0], indent=2) + "\n"
@@ -136,6 +137,7 @@ def main():
             settings["disable_rescue"],
             settings.get("recovery"),
             reward=config.get("reward"),
+            action_mode=settings.get("action_mode", "multidiscrete"),
         )
         (output / "eval_tracks.json").write_text(
             json.dumps(evaluation.env_method("available_tracks")[0], indent=2) + "\n"

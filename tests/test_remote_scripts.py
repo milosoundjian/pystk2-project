@@ -14,6 +14,35 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RemoteScriptTests(unittest.TestCase):
+    def test_continuous_sweep_is_fresh_and_has_three_rewards_four_seeds(self):
+        import re
+        result = subprocess.run(["bash", "remote_scripts/launch_continuous_sweep.sh", "--dry-run"],
+                                cwd=ROOT, capture_output=True, text=True, check=True,
+                                env={**os.environ, "PYSTK_BOOTSTRAP_CHECKPOINT": "/must-not-resume.zip"})
+        plan = [line for line in result.stdout.splitlines() if "additional steps; source" in line]
+        self.assertEqual(len(plan), 12)
+        variants = {}
+        for line in plan:
+            match = re.search(r"continuous-rewards-v1-(original|control|position)-lr0p0002-seed([1-4])", line)
+            self.assertIsNotNone(match, line)
+            variant, seed = match.groups()
+            variants.setdefault(variant, set()).add(seed)
+            self.assertIn("1500000", line)
+            self.assertIn("fresh random policy", line)
+        self.assertEqual(variants, {v: {"1", "2", "3", "4"} for v in ("original", "control", "position")})
+        self.assertEqual(result.stdout.count("--fresh"), 12)
+        self.assertNotIn("--fork-from", result.stdout)
+        self.assertNotIn("--resume", result.stdout)
+        continuation = subprocess.run(["bash", "remote_scripts/launch_continuous_sweep.sh", "--continue", "--timesteps", "3000000", "--dry-run"],
+                                      cwd=ROOT, capture_output=True, text=True, check=True)
+        self.assertEqual(continuation.stdout.count("--continue"), 12)
+        self.assertNotIn("--fresh", continuation.stdout)
+        worker = subprocess.run(["bash", "remote_scripts/run_experiment.sh", "1", "0.0002", "--fresh", "--dry-run"],
+                                cwd=ROOT, capture_output=True, text=True, check=True,
+                                env={**os.environ, "PYSTK_BOOTSTRAP_CHECKPOINT": "/must-not-resume.zip"})
+        self.assertNotIn("--resume", worker.stdout)
+
+
     def test_stop_resolves_session_to_pane_ids(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

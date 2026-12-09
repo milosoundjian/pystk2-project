@@ -71,6 +71,7 @@ def main():
         settings.get("recovery"),
         render_mode="human" if args.render else None,
         reward=config.get("reward"),
+        action_mode=settings.get("action_mode", "multidiscrete"),
     )
     env = normalize_env(env, model=model, model_path=args.model, training=False)
     try:

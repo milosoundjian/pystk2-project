@@ -34,6 +34,7 @@ class RaceMetrics(gym.Wrapper):
             )
         except AttributeError:
             pass
+        self.action_keys = self.env.get_wrapper_attr("action_flattener").discrete_keys if isinstance(self.action_space, gym.spaces.Dict) else None
         self.controls = dict.fromkeys(("brake", "drift", "fire", "nitro", "rescue"), 0)
         return obs, info
 
@@ -52,12 +53,17 @@ class RaceMetrics(gym.Wrapper):
             self.speed_sum += float(
                 np.linalg.norm(obs["continuous"][self.velocity_slice])
             )
-        self.throttle_brake += int(
-            action[0] > 0 and len(action) == 7 and action[1] != 0
-        )
-        if len(action) == 7:
-            for i, key in enumerate(self.controls, start=1):
-                self.controls[key] += int(action[i] != 0)
+        if isinstance(action, dict):
+            buttons = dict(zip(self.action_keys, action["discrete"]))
+            throttle = action["continuous"][0]
+            self.throttle_brake += int(throttle > 0 and buttons["brake"] != 0)
+            for key in self.controls:
+                self.controls[key] += int(buttons[key] != 0)
+        else:
+            self.throttle_brake += int(action[0] > 0 and len(action) == 7 and action[1] != 0)
+            if len(action) == 7:
+                for i, key in enumerate(self.controls, start=1):
+                    self.controls[key] += int(action[i] != 0)
         if terminated or truncated:
             info = dict(info)
             info["race_metrics"] = {

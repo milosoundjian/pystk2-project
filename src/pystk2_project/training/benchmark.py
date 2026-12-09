@@ -4,6 +4,8 @@ import sys
 import numpy as np
 from stable_baselines3.common.evaluation import evaluate_policy
 
+from .tracks import resolve_tracks
+
 
 def summarize_track(metrics, rewards, lengths):
     finished = np.array([m["finished"] for m in metrics], dtype=bool)
@@ -54,6 +56,7 @@ def selection_score(summary):
 def evaluate_tracks(
     model, env, tracks, episodes_per_track, seed, callback=None, progress=False
 ):
+    tracks = resolve_tracks(tracks, env.env_method("available_tracks")[0])
     per_track, all_metrics, all_rewards, all_lengths = {}, [], [], []
     for index, track in enumerate(tracks):
         env.env_method("set_track", track)
