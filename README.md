@@ -1,6 +1,6 @@
 # PySTK2 reinforcement learning
 
-**Report experiment** · [Prepare the shared environment and collect results](docs/remote-training.md).
+**Report experiment** (v2, original environment reward) · [Prepare the shared environment and collect results](docs/remote-training.md).
 Preview all five PPO and five SAC runs with `bash remote_scripts/report.sh launch --dry-run`.
 After setup, launch with `bash remote_scripts/report.sh launch`.
 
@@ -13,7 +13,7 @@ The current SAC baseline learns acceleration, steering, drift and nitro at
 pairs. Drift hysteresis, energy-aware nitro and stalled-kart recovery provide
 configurable safeguards. Unused held-powerup information, engine timing and
 front-point coordinates are excluded from policy inputs. It trains from scratch
-using online experience. The current reward is -1 per step, with gamma 0.999
+using online experience. The standalone SAC example below uses -1 per step, with gamma 0.999
 and a 3000-step race limit; see the training guide for actor-only warm starting.
 
 ## Setup

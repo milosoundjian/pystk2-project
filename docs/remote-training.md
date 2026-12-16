@@ -3,12 +3,12 @@
 Run commands from the repository root. Each machine trains one fresh policy
 with one worker, a 500,000-step target and learning rate 0.0001. PPO finishes
 its last 2,048-step rollout. Both methods use seeds 1–5, the same fixed
-evaluation seeds, all eligible tracks, 10 Hz controls and a −1 step reward.
+evaluation seeds, all eligible tracks, 10 Hz controls and the original environment reward.
 
 | Algorithm | Hosts on ppti-14-302 | Machine settings | Training config |
 | --- | --- | --- | --- |
-| PPO | 06–10 | `remote_scripts/configs/report-ppo.sh` | `configs/ppo/racing-time-cost.toml` |
-| SAC | 13, 02–05 | `remote_scripts/configs/sac.sh` | `configs/sac/all-tracks.toml` |
+| PPO | 06, 07, 09–11 | `remote_scripts/configs/report-ppo.sh` | `configs/ppo/racing-original-reward.toml` |
+| SAC | 12–16 | `remote_scripts/configs/sac.sh` | `configs/sac/racing-original-reward.toml` |
 
 Keep ten distinct hosts. The combined launcher ignores legacy experiment name
 overrides. Change both experiment names in the shell configs for a new batch.
@@ -51,18 +51,18 @@ experiment name for another fresh sweep.
 The first seed writes:
 
 ```text
-runs/report-sac-v1-lr0p0001-seed1/part-1/
-runs/remote_logs/report-sac-v1-lr0p0001-seed1-part1.log
-runs/remote_logs/report-sac-v1-lr0p0001-seed1-part1.exit
+runs/report-sac-v2-lr0p0001-seed1/part-1/
+runs/remote_logs/report-sac-v2-lr0p0001-seed1-part1.log
+runs/remote_logs/report-sac-v2-lr0p0001-seed1-part1.exit
 ```
 
 Output is mirrored to tmux and the log. The `.exit` file is written when the job
 ends; `0` means success. Abrupt termination may prevent its creation.
 
 ```sh
-ssh -t ppti-14-302-13 'tmux attach -t report-sac-v1-lr0p0001-seed1-part1'
+ssh -t ppti-14-302-12 'tmux attach -t report-sac-v2-lr0p0001-seed1-part1'
 ssh ppti-14-302-13 \
-  'tail -n 80 /Vrac/21500050/pystk2-project/runs/remote_logs/report-sac-v1-lr0p0001-seed1-part1.log'
+  'tail -n 80 /Vrac/21500050/pystk2-project/runs/remote_logs/report-sac-v2-lr0p0001-seed1-part1.log'
 ```
 
 SAC collects 10k warmup steps before updates. Evaluation starts at 25k steps;
@@ -74,9 +74,9 @@ After all ten part-1 exit files contain 0, copy the evaluation data locally.
 
 ```sh
 mkdir -p runs
-rsync -av --include='report-*-v1-lr0p0001-seed*/' --include='*/' \
+rsync -av --include='report-*-v2-lr0p0001-seed*/' --include='*/' \
   --include='*.json' --exclude='*' \
-  'ppti-14-302-13:/Vrac/21500050/pystk2-project/runs/report-*-v1-lr0p0001-seed*' runs/
+  'ppti-14-302-13:/Vrac/21500050/pystk2-project/runs/report-*-v2-lr0p0001-seed*' runs/
 ```
 
 Compare `benchmark_500000.json` across seeds at the common evaluation

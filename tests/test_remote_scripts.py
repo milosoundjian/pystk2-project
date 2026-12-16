@@ -25,12 +25,12 @@ class RemoteScriptTests(unittest.TestCase):
             self.assertEqual(len({line.split(":")[0] for line in jobs}), 10)
             for algo in ("ppo", "sac"):
                 for seed in range(1, 6):
-                    name = f"report-{algo}-v1-lr0p0001-seed{seed}"
+                    name = f"report-{algo}-v2-lr0p0001-seed{seed}"
                     self.assertEqual(sum(name in job for job in jobs), 1)
             if action == "launch":
                 self.assertEqual(output.count("--fresh"), 10)
-                self.assertEqual(output.count("configs/ppo/racing-time-cost.toml"), 5)
-                self.assertEqual(output.count("configs/sac/all-tracks.toml"), 5)
+                self.assertEqual(output.count("configs/ppo/racing-original-reward.toml"), 5)
+                self.assertEqual(output.count("configs/sac/racing-original-reward.toml"), 5)
 
     def test_sac_sweep_uses_five_seeds_fixed_settings_and_fresh_policies(self):
         import re
@@ -41,18 +41,18 @@ class RemoteScriptTests(unittest.TestCase):
         self.assertEqual(len(plan), 5)
         seeds = set()
         for line in plan:
-            match = re.search(r'report-sac-v1-lr0p0001-seed(\d+)', line)
+            match = re.search(r'report-sac-v2-lr0p0001-seed(\d+)', line)
             self.assertIsNotNone(match, line)
             seeds.add(int(match.group(1)))
             self.assertIn('500000', line)
         self.assertEqual(seeds, set(range(1, 6)))
         self.assertEqual(result.stdout.count('--fresh'), 5)
-        self.assertEqual(result.stdout.count('configs/sac/all-tracks.toml'), 5)
+        self.assertEqual(result.stdout.count('configs/sac/racing-original-reward.toml'), 5)
         self.assertNotIn('--resume', result.stdout)
         stopped = subprocess.run(['bash', 'remote_scripts/close_sac_remote.sh', '--dry-run'],
                                  cwd=ROOT, capture_output=True, text=True, check=True)
-        self.assertEqual(stopped.stdout.count('interrupt report-sac-v1-'), 5)
-        self.assertNotIn('continuous-rewards-v1', stopped.stdout)
+        self.assertEqual(stopped.stdout.count('interrupt report-sac-v2-'), 5)
+        self.assertNotIn('continuous-rewards-v2', stopped.stdout)
         branch = subprocess.run(['bash', 'remote_scripts/continue_sac_remote.sh', '500000', '--branch', 'control'],
                                 cwd=ROOT, capture_output=True, text=True)
         self.assertNotEqual(branch.returncode, 0)

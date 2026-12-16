@@ -4,6 +4,7 @@ Use configs from the repository root with `uv run pystk2-train --config PATH`.
 
 | Config | Purpose |
 | --- | --- |
+| `sac/racing-original-reward.toml` | Report SAC with the unmodified environment reward |
 | `sac/all-tracks.toml` | Current 500k-step online SAC, four controls, three history pairs, 10 Hz |
 | `ppo/racing-original-reward.toml` | Fresh 500k-step PPO with current MLP/history/safeguards and unmodified environment reward |
 | `ppo/racing-time-cost.toml` | Fresh 500k-step PPO, four controls/history/safeguards, -1 per step, gamma 0.999 |
