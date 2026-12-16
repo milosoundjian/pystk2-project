@@ -2,7 +2,7 @@
 # Shared helpers. Source from Bash; do not execute directly.
 
 remote_scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${PYSTK_REMOTE_CONFIG:-$remote_scripts_dir/remote_config.sh}"
+source "${PYSTK_REMOTE_CONFIG:-$remote_scripts_dir/configs/ppo.sh}"
 
 # POSIX shell quoting for the remote login shell and tmux command string.
 shell_quote() {

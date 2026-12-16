@@ -1,0 +1,72 @@
+# Fresh-start SB3 PPO with four controls, short history and pure time cost.
+algorithm = "ppo"
+
+[run]
+seed = 42
+total_timesteps = 500000
+n_envs = 1
+device = "cpu"
+torch_threads = 1
+eval_freq = 25000
+eval_episodes = 1
+eval_seed = 10042
+validation_seed = 20042
+test_seed = 30042
+checkpoint_freq = 10000
+
+[environment]
+num_kart = 4
+difficulty = 2
+laps = 1
+tracks = "all" # Uses the same mandatory four-track exclusions as PPO
+kart = "tux"
+step_size = 0.1
+max_episode_steps = 3000
+
+[training]
+action_mode = "continuous_racing" # throttle, steer, thresholded drift/nitro
+history_steps = 3 # Current observation + three previous observation/action pairs
+exclude_observation_fields = ["powerup_type", "powerup_count", "aux_ticks", "front"]
+normalize = true # Continuous observations only; actions/categories/rewards stay raw
+driving_only = true # Automatic gated recovery; brake/items remain off
+disable_rescue = false
+
+[training.recovery]
+enabled = false # Replaced by the safeguards below; retained for older configs
+stuck_steps = 90
+cooldown_steps = 150
+min_progress = 1.0
+
+[training.safeguards]
+enabled = true
+drift_on = 0.2
+drift_off = -0.2
+stuck_steps = 50 # Five seconds of low speed and insufficient forward progress
+cooldown_steps = 150 # Fifteen seconds between rescue pulses
+min_progress = 1.0 # Reset the stalled counter after one metre of forward progress
+speed_threshold = 1.0 # m/s; sustained higher speed does not qualify as stuck
+
+[ppo]
+learning_rate = 0.0001
+n_steps = 2048
+batch_size = 256
+n_epochs = 10
+gamma = 0.999
+gae_lambda = 0.99
+clip_range = 0.2
+ent_coef = 0.001
+target_kl = 0.03
+
+[ppo.policy_kwargs]
+net_arch = [256, 256]
+
+[reward]
+enabled = true
+progress_scale = 0.0
+time_penalty = 1.0 # Exactly -1 per step, including the final step
+finish_bonus = 0.0
+placement_bonus = 0.0
+
+[evaluation]
+tracks = "all"
+episodes_per_track = 1

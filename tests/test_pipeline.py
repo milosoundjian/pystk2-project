@@ -46,21 +46,40 @@ class PipelineTests(unittest.TestCase):
     def test_benchmark_filters_excluded_tracks_before_forcing_track(self):
         from pystk2_project.training.benchmark import evaluate_tracks
         from unittest.mock import patch
+
         env = Mock()
         env.env_method.return_value = [["lighthouse"]]
-        metrics = {"finished": 1., "final_position": 2., "normalized_steps": .5,
-                   "mean_speed": 20., "throttle_brake_fraction": 0., "rescue_count": 0}
+        metrics = {
+            "finished": 1.0,
+            "final_position": 2.0,
+            "normalized_steps": 0.5,
+            "mean_speed": 20.0,
+            "throttle_brake_fraction": 0.0,
+            "rescue_count": 0,
+        }
+
         def evaluate(*args, **kwargs):
             kwargs["callback"]({"done": True, "info": {"race_metrics": metrics}}, {})
-            return [10.], [400]
-        with patch("pystk2_project.training.benchmark.evaluate_policy", side_effect=evaluate):
-            result = evaluate_tracks(Mock(), env, ["mines", "lighthouse", "xr591"], 1, 42)
-        self.assertEqual(result["tracks"], ["lighthouse"])
-        self.assertEqual(env.env_method.call_args_list[-1].args, ("set_track", "lighthouse"))
+            return [10.0], [400]
 
+        with patch(
+            "pystk2_project.training.benchmark.evaluate_policy", side_effect=evaluate
+        ):
+            result = evaluate_tracks(
+                Mock(), env, ["mines", "lighthouse", "xr591"], 1, 42
+            )
+        self.assertEqual(result["tracks"], ["lighthouse"])
+        self.assertEqual(
+            env.env_method.call_args_list[-1].args, ("set_track", "lighthouse")
+        )
 
     def test_competition_exclusions_apply_to_all_and_explicit_tracks(self):
-        from pystk2_project.training.tracks import TrackSampler, EXCLUDED_TRACKS, resolve_tracks
+        from pystk2_project.training.tracks import (
+            TrackSampler,
+            EXCLUDED_TRACKS,
+            resolve_tracks,
+        )
+
         base = ToyRace()
         base.TRACKS = ["lighthouse", "abyss", *sorted(EXCLUDED_TRACKS)]
         for requested in ("all", base.TRACKS):
@@ -71,36 +90,53 @@ class PipelineTests(unittest.TestCase):
             for track in EXCLUDED_TRACKS:
                 with self.assertRaises(ValueError):
                     env.set_track(track)
-        self.assertEqual(resolve_tracks(["mines", "lighthouse"], base.TRACKS), ["lighthouse"])
+        self.assertEqual(
+            resolve_tracks(["mines", "lighthouse"], base.TRACKS), ["lighthouse"]
+        )
         with self.assertRaisesRegex(ValueError, "No eligible tracks"):
             resolve_tracks(sorted(EXCLUDED_TRACKS), base.TRACKS)
 
-
     def test_reward_configs_change_only_the_position_time_cost(self):
         from pystk2_project.training.config import load_config
-        baseline = load_config("configs/ppo-all-tracks.toml")
-        for suffix, costs in [("-mild", [.075, .1, .125, .15]), ("", [.05, .1, .15, .2])]:
-            config = load_config(f"configs/ppo-all-tracks-position-cost{suffix}.toml")
+
+        baseline = load_config("configs/ppo/all-tracks.toml")
+        for suffix, costs in [
+            ("-mild", [0.075, 0.1, 0.125, 0.15]),
+            ("", [0.05, 0.1, 0.15, 0.2]),
+        ]:
+            config = load_config(f"configs/ppo/all-tracks-position-cost{suffix}.toml")
             self.assertEqual(config["reward"].pop("position_time_costs"), costs)
             self.assertEqual(config, baseline)
 
-
     def test_position_cost_replaces_flat_cost_and_keeps_finish_bonus(self):
         from pystk2_project.training.rewards import RacingReward
+
         base = ToyRace()
-        env = RacingReward(base, position_time_costs=[.05, .1, .15, .2])
-        for position, cost in enumerate([.05, .1, .15, .2], 1):
-            base.step = lambda action, p=position: ({}, 5., False, False,
-                                                    {"distance": 0., "position": p})
+        env = RacingReward(base, position_time_costs=[0.05, 0.1, 0.15, 0.2])
+        for position, cost in enumerate([0.05, 0.1, 0.15, 0.2], 1):
+            base.step = lambda action, p=position: (
+                {},
+                5.0,
+                False,
+                False,
+                {"distance": 0.0, "position": p},
+            )
             env.reset()
             self.assertAlmostEqual(env.step([0, 0])[1], -cost)
-        base.step = lambda action: ({}, 0., True, False, {"distance": 10., "position": 2})
+        base.step = lambda action: (
+            {},
+            0.0,
+            True,
+            False,
+            {"distance": 10.0, "position": 2},
+        )
         env.reset()
         self.assertAlmostEqual(env.step([0, 0])[1], 200.9)
 
     def test_reward_branch_freezes_policy_and_matching_statistics(self):
         from pystk2_project.training.branch import prepare_branch
         from unittest.mock import patch
+
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "run"
             checkpoints = source / "part-1/checkpoints"
@@ -108,47 +144,79 @@ class PipelineTests(unittest.TestCase):
             checkpoint = checkpoints / "ppo_750000_steps.zip"
             checkpoint.write_bytes(b"original weights")
             checkpoint.with_suffix(".normalization.npz").write_bytes(b"original stats")
-            model = SimpleNamespace(num_timesteps=750000, _pystk_settings={"normalize": True})
+            model = SimpleNamespace(
+                num_timesteps=750000, _pystk_settings={"normalize": True}
+            )
             with patch("pystk2_project.training.branch.PPO.load", return_value=model):
                 frozen = prepare_branch(source, steps=750000)
                 checkpoint.write_bytes(b"later weights")
                 same = prepare_branch(source, steps=750000)
                 self.assertEqual(frozen, same)
                 self.assertEqual(frozen.read_bytes(), b"original weights")
-                self.assertEqual(frozen.with_suffix(".normalization.npz").read_bytes(), b"original stats")
+                self.assertEqual(
+                    frozen.with_suffix(".normalization.npz").read_bytes(),
+                    b"original stats",
+                )
                 with self.assertRaisesRegex(ValueError, "different step count"):
                     prepare_branch(source, steps=800000)
                 frozen.write_bytes(b"tampered")
                 with self.assertRaisesRegex(ValueError, "modified"):
                     prepare_branch(source)
 
-
     def test_long_track_names_dump_to_tensorboard_without_console_collision(self):
         import io
-        from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
-        from stable_baselines3.common.logger import Logger, HumanOutputFormat, TensorBoardOutputFormat
+        from tensorboard.backend.event_processing.event_accumulator import (
+            EventAccumulator,
+        )
+        from stable_baselines3.common.logger import (
+            Logger,
+            HumanOutputFormat,
+            TensorBoardOutputFormat,
+        )
         from pystk2_project.training.metrics import LogRaceMetrics
+
         with tempfile.TemporaryDirectory() as tmp:
             console = io.StringIO()
-            logger = Logger(tmp, [HumanOutputFormat(console), TensorBoardOutputFormat(tmp)])
-            model = Mock(); model.logger = logger
-            callback = LogRaceMetrics(); callback.model = model
-            callback.locals = {"infos": [{"race_metrics": {
-                "track": "gran_paradiso_island", "episode_steps": 400,
-                "finished": 1., "final_position": 2., "fire_fraction": .2,
-            }}]}
+            logger = Logger(
+                tmp, [HumanOutputFormat(console), TensorBoardOutputFormat(tmp)]
+            )
+            model = Mock()
+            model.logger = logger
+            callback = LogRaceMetrics()
+            callback.model = model
+            callback.locals = {
+                "infos": [
+                    {
+                        "race_metrics": {
+                            "track": "gran_paradiso_island",
+                            "episode_steps": 400,
+                            "finished": 1.0,
+                            "final_position": 2.0,
+                            "fire_fraction": 0.2,
+                        }
+                    }
+                ]
+            }
             callback._on_step()
-            logger.record("tracks/eval/gran_paradiso_island/finish_rate", 1., exclude=("stdout", "log"))
-            logger.record("tracks/eval/gran_paradiso_island/final_position", 2., exclude=("stdout", "log"))
+            logger.record(
+                "tracks/eval/gran_paradiso_island/finish_rate",
+                1.0,
+                exclude=("stdout", "log"),
+            )
+            logger.record(
+                "tracks/eval/gran_paradiso_island/final_position",
+                2.0,
+                exclude=("stdout", "log"),
+            )
             logger.dump(400)
             logger.close()
             self.assertNotIn("gran_paradiso_island", console.getvalue())
-            events = EventAccumulator(tmp); events.Reload()
+            events = EventAccumulator(tmp)
+            events.Reload()
             tags = events.Tags()["scalars"]
             self.assertIn("tracks/train/gran_paradiso_island/finished", tags)
             self.assertIn("coverage/train/gran_paradiso_island/episodes", tags)
             self.assertIn("tracks/eval/gran_paradiso_island/finish_rate", tags)
-
 
     def test_fresh_training_can_skip_initial_evaluation(self):
         from pystk2_project.training.metrics import RaceEvalCallback

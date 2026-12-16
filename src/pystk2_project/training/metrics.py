@@ -34,7 +34,11 @@ class RaceMetrics(gym.Wrapper):
             )
         except AttributeError:
             pass
-        self.action_keys = self.env.get_wrapper_attr("action_flattener").discrete_keys if isinstance(self.action_space, gym.spaces.Dict) else None
+        self.action_keys = (
+            self.env.get_wrapper_attr("action_flattener").discrete_keys
+            if isinstance(self.action_space, gym.spaces.Dict)
+            else None
+        )
         self.controls = dict.fromkeys(("brake", "drift", "fire", "nitro", "rescue"), 0)
         return obs, info
 
@@ -60,7 +64,9 @@ class RaceMetrics(gym.Wrapper):
             for key in self.controls:
                 self.controls[key] += int(buttons[key] != 0)
         else:
-            self.throttle_brake += int(action[0] > 0 and len(action) == 7 and action[1] != 0)
+            self.throttle_brake += int(
+                action[0] > 0 and len(action) == 7 and action[1] != 0
+            )
             if len(action) == 7:
                 for i, key in enumerate(self.controls, start=1):
                     self.controls[key] += int(action[i] != 0)
@@ -104,16 +110,24 @@ class LogRaceMetrics(BaseCallback):
                     self.track_steps.get(track, 0) + metrics["episode_steps"]
                 )
                 self.logger.record(
-                    f"coverage/train/{track}/episodes", self.track_episodes[track], exclude=("stdout", "log")
+                    f"coverage/train/{track}/episodes",
+                    self.track_episodes[track],
+                    exclude=("stdout", "log"),
                 )
                 self.logger.record(
-                    f"coverage/train/{track}/steps", self.track_steps[track], exclude=("stdout", "log")
+                    f"coverage/train/{track}/steps",
+                    self.track_steps[track],
+                    exclude=("stdout", "log"),
                 )
             for key, value in metrics.items():
                 if isinstance(value, (int, float)):
                     self.logger.record_mean(f"race/{key}", value)
                     if track:
-                        self.logger.record_mean(f"tracks/train/{track}/{key}", value, exclude=("stdout", "log"))
+                        self.logger.record_mean(
+                            f"tracks/train/{track}/{key}",
+                            value,
+                            exclude=("stdout", "log"),
+                        )
         return True
 
 
@@ -213,7 +227,9 @@ class RaceEvalCallback(EvalCallback):
         for track, row in result["per_track"].items():
             for key, value in row.items():
                 if value is not None:
-                    self.logger.record(f"tracks/eval/{track}/{key}", value, exclude=("stdout", "log"))
+                    self.logger.record(
+                        f"tracks/eval/{track}/{key}", value, exclude=("stdout", "log")
+                    )
         self.logger.record("eval/final_position", result["summary"]["mean_position"])
         self.logger.record("eval/finish_rate", result["summary"]["finish_rate"])
         if self.log_path:

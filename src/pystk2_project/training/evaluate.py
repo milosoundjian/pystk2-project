@@ -7,7 +7,7 @@ from pathlib import Path
 from importlib.metadata import version
 
 import torch
-from stable_baselines3 import PPO
+from ..actors import load_sb3_model
 
 from .benchmark import evaluate_tracks
 from .config import load_config
@@ -18,7 +18,7 @@ from .normalization import normalize_env, stats_path
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", type=Path, required=True)
-    parser.add_argument("--config", type=Path, default=Path("configs/ppo.toml"))
+    parser.add_argument("--config", type=Path, default=Path("configs/ppo/lighthouse.toml"))
     parser.add_argument("--episodes", type=int, help="Episodes per track")
     parser.add_argument(
         "--split", choices=["selection", "validation", "test"], default="validation"
@@ -60,7 +60,7 @@ def main():
     if tracks is not None:
         env_settings.pop("track", None)
         env_settings["tracks"] = tracks
-    model = PPO.load(args.model, device="cpu")
+    model = load_sb3_model(args.model, device="cpu")
     settings = getattr(model, "_pystk_settings", {})
     env = make_vec_env(
         env_settings,
@@ -72,6 +72,9 @@ def main():
         render_mode="human" if args.render else None,
         reward=config.get("reward"),
         action_mode=settings.get("action_mode", "multidiscrete"),
+        history_steps=settings.get("history_steps", 0),
+        safeguards=settings.get("safeguards"),
+        exclude_observation_fields=settings.get("exclude_observation_fields", ()),
     )
     env = normalize_env(env, model=model, model_path=args.model, training=False)
     try:
@@ -98,6 +101,8 @@ def main():
         },
         "reward": config.get("reward"),
         "recovery": settings.get("recovery"),
+        "safeguards": settings.get("safeguards"),
+        "exclude_observation_fields": settings.get("exclude_observation_fields", []),
         "disable_rescue": settings.get("disable_rescue", False),
     }
     result.update(

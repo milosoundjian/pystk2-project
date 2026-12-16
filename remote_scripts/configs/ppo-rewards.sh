@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Loaded after remote_config.sh. The original sweep config remains unchanged,
+# Loaded after configs/ppo.sh. The original sweep config remains unchanged,
 # so close_remote.sh can still stop the current learning-rate/seed sweep.
 source_experiment_name="${PYSTK_SOURCE_EXPERIMENT_NAME:-$experiment_name}"
 source_learning_rate="${PYSTK_SOURCE_LEARNING_RATE:-0.0002}"

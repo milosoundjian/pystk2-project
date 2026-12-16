@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export PYSTK_REWARD_CONFIG="$script_dir/continuous_sweep_config.sh"
+export PYSTK_REWARD_CONFIG="$script_dir/configs/ppo-continuous.sh"
 exec bash "$script_dir/close_reward_sweep.sh" "$@"

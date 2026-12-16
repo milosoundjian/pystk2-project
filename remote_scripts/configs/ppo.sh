@@ -5,7 +5,7 @@ remote_project_dir="${PYSTK_REMOTE_PROJECT_DIR:-/Vrac/21500050/pystk2-project}"
 
 # Change this for a new sweep; existing run directories are never overwritten.
 experiment_name="${PYSTK_EXPERIMENT_NAME:-all-tracks-v1}"
-config_file="configs/ppo-all-tracks.toml"
+config_file="configs/ppo/all-tracks.toml"
 bootstrap_checkpoint="${PYSTK_BOOTSTRAP_CHECKPOINT:-}" # Empty starts from scratch
 total_timesteps=1500000
 n_envs=1

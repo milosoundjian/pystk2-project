@@ -11,7 +11,7 @@ if [[ ${1:-} == --dry-run ]]; then
 	shift
 fi
 if [[ $# -ne 0 ]]; then
-	echo "Usage: $0 [--dry-run]. Edit remote_config.sh for sweep settings." >&2
+	echo "Usage: $0 [--dry-run]. Edit configs/ppo.sh for sweep settings." >&2
 	exit 1
 fi
 
@@ -26,6 +26,8 @@ for i in "${!machines[@]}"; do
 		--timesteps "$total_timesteps" --n-envs "$n_envs")
 	if [[ -n "$bootstrap_checkpoint" ]]; then
 		command+=(--resume "$bootstrap_checkpoint")
+	else
+		command+=(--fresh)
 	fi
 	if [[ -n "$remote_python" ]]; then
 		command+=(--python "$remote_python")

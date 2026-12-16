@@ -4,7 +4,7 @@ import argparse
 import shutil
 from pathlib import Path
 
-from stable_baselines3 import PPO
+from ..actors import load_sb3_model
 
 from .normalization import stats_path
 
@@ -13,7 +13,7 @@ def export_policy(model_path, output):
     """Export a checkpoint and its matching inference artifacts; never overwrite."""
     model_path, output = Path(model_path), Path(output)
     # Validate before creating an output directory. Never overwrite an export.
-    model = PPO.load(model_path, device="cpu")
+    model = load_sb3_model(model_path, device="cpu")
     settings = getattr(model, "_pystk_settings", {})
     if settings.get("normalize", False) and not stats_path(model_path).is_file():
         raise FileNotFoundError(
@@ -26,6 +26,8 @@ def export_policy(model_path, output):
     source = Path(__file__).resolve().parents[1]
     for name in ("agent.py", "pystk_actor.py", "actors.py", "observations.py"):
         shutil.copy2(source / name, output / name)
+    if (settings.get("safeguards") or {}).get("enabled", False):
+        shutil.copy2(source / "safeguards.py", output / "safeguards.py")
     participant = output / "pystk_actor.py"
     participant.write_text(
         participant.read_text()
@@ -37,10 +39,21 @@ def export_policy(model_path, output):
             "disable_rescue = True",
             f"disable_rescue = {settings.get('disable_rescue', False)!r}",
         )
-        .replace('action_mode = "multidiscrete"', f"action_mode = {settings.get('action_mode', 'multidiscrete')!r}")
-        .replace('env_name = "supertuxkart/flattened_multidiscrete-v0"',
-                 'env_name = "supertuxkart/flattened-v0"' if settings.get("action_mode") == "continuous" else 'env_name = "supertuxkart/flattened_multidiscrete-v0"')
+        .replace(
+            'action_mode = "multidiscrete"',
+            f"action_mode = {settings.get('action_mode', 'multidiscrete')!r}",
+        )
+        .replace(
+            'env_name = "supertuxkart/flattened_multidiscrete-v0"',
+            'env_name = "supertuxkart/flattened-v0"'
+            if settings.get("action_mode") in ("continuous", "continuous_racing")
+            else 'env_name = "supertuxkart/flattened_multidiscrete-v0"',
+        )
         .replace("recovery = None", f"recovery = {settings.get('recovery')!r}")
+        .replace("history_steps = 0", f"history_steps = {settings.get('history_steps', 0)!r}")
+        .replace("safeguards = None", f"safeguards = {settings.get('safeguards')!r}")
+        .replace("exclude_observation_fields = ()", f"exclude_observation_fields = {settings.get('exclude_observation_fields', ())!r}")
+        .replace('player_name = "PPO"', f'player_name = {getattr(model, "_pystk_algorithm", "ppo").upper()!r}')
     )
     if settings.get("normalize", False):
         shutil.copy2(stats_path(model_path), output / "normalization.npz")

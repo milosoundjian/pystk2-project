@@ -20,7 +20,10 @@ def prepare_branch(source, point="position-cost-v1", steps=None):
     source = Path(source)
     if steps is not None and steps < 1:
         raise ValueError("Branch checkpoint steps must be positive")
-    if not point or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for c in point):
+    if not point or any(
+        c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+        for c in point
+    ):
         raise ValueError("Invalid branch-point name")
     destination = source / "branch-points" / point
     manifest = destination / "manifest.json"
@@ -28,14 +31,22 @@ def prepare_branch(source, point="position-cost-v1", steps=None):
         info = json.loads(manifest.read_text())
         checkpoint = destination / "model.zip"
         if steps is not None and info["timesteps"] != steps:
-            raise ValueError("Frozen branch point has a different step count; choose another point name")
+            raise ValueError(
+                "Frozen branch point has a different step count; choose another point name"
+            )
         if digest(checkpoint) != info["model_sha256"]:
             raise ValueError("Frozen checkpoint was modified")
-        if info["normalization_sha256"] is not None and digest(stats_path(checkpoint)) != info["normalization_sha256"]:
+        if (
+            info["normalization_sha256"] is not None
+            and digest(stats_path(checkpoint)) != info["normalization_sha256"]
+        ):
             raise ValueError("Frozen normalization statistics were modified")
         return checkpoint
-    parts = sorted((p for p in source.glob("part-*") if p.is_dir() and p.name[5:].isdigit()),
-                   key=lambda p: int(p.name[5:]), reverse=True)
+    parts = sorted(
+        (p for p in source.glob("part-*") if p.is_dir() and p.name[5:].isdigit()),
+        key=lambda p: int(p.name[5:]),
+        reverse=True,
+    )
     if not parts:
         raise ValueError(f"No source training parts under {source}")
     if steps is not None:
@@ -56,16 +67,23 @@ def prepare_branch(source, point="position-cost-v1", steps=None):
         raise ValueError("Checkpoint step counter does not match the requested step")
     normalized = getattr(model, "_pystk_settings", {}).get("normalize", False)
     if normalized and not stats_path(checkpoint).is_file():
-        raise FileNotFoundError(f"Missing normalization companion: {stats_path(checkpoint)}")
+        raise FileNotFoundError(
+            f"Missing normalization companion: {stats_path(checkpoint)}"
+        )
     destination.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=".branch-", dir=destination.parent))
     try:
         shutil.copy2(checkpoint, staging / "model.zip")
         if normalized:
             shutil.copy2(stats_path(checkpoint), stats_path(staging / "model.zip"))
-        info = {"source": str(checkpoint), "timesteps": model.num_timesteps,
-                "model_sha256": digest(staging / "model.zip"),
-                "normalization_sha256": digest(stats_path(staging / "model.zip")) if normalized else None}
+        info = {
+            "source": str(checkpoint),
+            "timesteps": model.num_timesteps,
+            "model_sha256": digest(staging / "model.zip"),
+            "normalization_sha256": digest(stats_path(staging / "model.zip"))
+            if normalized
+            else None,
+        }
         (staging / "manifest.json").write_text(json.dumps(info, indent=2) + "\n")
         try:
             staging.rename(destination)

@@ -9,7 +9,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from pystk2_project.training.select_best import (
-    digest, discover_candidates, main, snapshot_candidate,
+    digest,
+    discover_candidates,
+    main,
+    snapshot_candidate,
 )
 
 
@@ -17,12 +20,16 @@ class SelectionTests(unittest.TestCase):
     def test_discovers_best_final_latest_and_optionally_all(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            paths = [root / name for name in (
-                "run/part-1/best/best_model.zip", "run/part-1/final_model.zip",
-                "run/part-1/checkpoints/ppo_999_steps.zip",
-                "run/part-1/checkpoints/ppo_1000_steps.zip",
-                "run/branch-points/point/best_model.zip",
-            )]
+            paths = [
+                root / name
+                for name in (
+                    "run/part-1/best/best_model.zip",
+                    "run/part-1/final_model.zip",
+                    "run/part-1/checkpoints/ppo_999_steps.zip",
+                    "run/part-1/checkpoints/ppo_1000_steps.zip",
+                    "run/branch-points/point/best_model.zip",
+                )
+            ]
             for path in paths:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(b"policy")
@@ -61,24 +68,56 @@ class SelectionTests(unittest.TestCase):
                 label = model.read_text()
                 if label == "broken":
                     raise RuntimeError("invalid checkpoint")
-                report.write_text(json.dumps({
-                    "summary": {"finish_rate": 1. if label == "second" else .8,
-                                "mean_position": 3., "normalized_completion_steps": .5,
-                                "mean_reward": 1. if label == "second" else 10000.},
-                    "model_timesteps": 1000, "model_sha256": digest(model),
-                    "normalization_sha256": None,
-                }))
+                report.write_text(
+                    json.dumps(
+                        {
+                            "summary": {
+                                "finish_rate": 1.0 if label == "second" else 0.8,
+                                "mean_position": 3.0,
+                                "normalized_completion_steps": 0.5,
+                                "mean_reward": 1.0 if label == "second" else 10000.0,
+                            },
+                            "model_timesteps": 1000,
+                            "model_sha256": digest(model),
+                            "normalization_sha256": None,
+                        }
+                    )
+                )
 
-            argv = ["select", "--runs", str(runs), "--work-dir", str(work), "--output", str(output)]
-            with patch("sys.argv", argv), patch("pystk2_project.training.select_best.run_evaluation", side_effect=evaluate), patch("pystk2_project.training.select_best.export_policy") as export:
+            argv = [
+                "select",
+                "--runs",
+                str(runs),
+                "--work-dir",
+                str(work),
+                "--output",
+                str(output),
+            ]
+            with (
+                patch("sys.argv", argv),
+                patch(
+                    "pystk2_project.training.select_best.run_evaluation",
+                    side_effect=evaluate,
+                ),
+                patch("pystk2_project.training.select_best.export_policy") as export,
+            ):
                 with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                     main()
                 winner = json.loads((work / "winner.json").read_text())
                 self.assertEqual(Path(winner["snapshot"]).read_text(), "second")
-                self.assertEqual(len(json.loads((work / "leaderboard.json").read_text())["failed"]), 1)
+                self.assertEqual(
+                    len(json.loads((work / "leaderboard.json").read_text())["failed"]),
+                    1,
+                )
                 export.assert_called_once_with(winner["snapshot"], output)
             (runs / "broken/final_model.zip").unlink()
-            with patch("sys.argv", argv), patch("pystk2_project.training.select_best.run_evaluation") as evaluator, patch("pystk2_project.training.select_best.export_policy"):
+            with (
+                patch("sys.argv", argv),
+                patch(
+                    "pystk2_project.training.select_best.run_evaluation"
+                ) as evaluator,
+                patch("pystk2_project.training.select_best.export_policy"),
+            ):
                 with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                     main()
                 evaluator.assert_not_called()

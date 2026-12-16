@@ -1,4 +1,4 @@
-"""Training reward that favors progress and fast, well-placed finishes."""
+"""Configurable progress/time/finish reward, including pure per-step time cost."""
 
 import math
 
@@ -27,7 +27,9 @@ class RacingReward(gym.Wrapper):
             if len(position_time_costs) != num_kart or any(
                 not math.isfinite(cost) or cost <= 0 for cost in position_time_costs
             ):
-                raise ValueError("position_time_costs must contain one positive finite cost per kart")
+                raise ValueError(
+                    "position_time_costs must contain one positive finite cost per kart"
+                )
 
     def reset(self, **kwargs):
         observation, info = self.env.reset(**kwargs)
@@ -44,9 +46,7 @@ class RacingReward(gym.Wrapper):
             if not 1 <= position <= self.num_kart:
                 raise ValueError(f"Invalid race position: {position}")
             cost = self.position_time_costs[position - 1]
-        reward = (
-            self.progress_scale * (distance - self.last_distance) - cost
-        )
+        reward = self.progress_scale * (distance - self.last_distance) - cost
         self.last_distance = distance
         if terminated:
             position = int(info["position"])

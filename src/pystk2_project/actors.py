@@ -5,16 +5,27 @@ from pathlib import Path
 import numpy as np
 
 
-def make_ppo_actor(module_dir, observation_space, action_space):
-    from stable_baselines3 import PPO
+def load_sb3_model(path, **kwargs):
+    """Detect our saved algorithm; historical checkpoints default to PPO."""
+    import json
+    import zipfile
+    from stable_baselines3 import PPO, SAC
+
+    with zipfile.ZipFile(path) as archive:
+        algorithm = json.loads(archive.read('data')).get('_pystk_algorithm', 'ppo')
+    if algorithm not in ('ppo', 'sac'):
+        raise ValueError(f'Unsupported SB3 checkpoint algorithm: {algorithm}')
+    return {'ppo': PPO, 'sac': SAC}[algorithm].load(path, **kwargs)
+
+
+def make_sb3_actor(module_dir, observation_space, action_space):
 
     path = Path(module_dir) / "pystk_actor.pth"
     if not path.is_file():
         raise FileNotFoundError(
-            f"Missing {path}. Train PPO and export a checkpoint first."
+            f"Missing {path}. Train and export an SB3 checkpoint first."
         )
-    with path.open("rb") as stream:
-        model = PPO.load(stream, device="cpu")
+    model = load_sb3_model(path, device="cpu")
     if (
         model.observation_space != observation_space
         or model.action_space != action_space
@@ -41,3 +52,8 @@ def make_ppo_actor(module_dir, observation_space, action_space):
         return action
 
     return actor
+
+
+def make_ppo_actor(module_dir, observation_space, action_space):
+    """Compatibility alias for existing PPO callers."""
+    return make_sb3_actor(module_dir, observation_space, action_space)

@@ -10,9 +10,15 @@ EXCLUDED_TRACKS = frozenset({"minigolf", "mines", "stk_enterprise", "xr591"})
 def resolve_tracks(tracks, available):
     """Apply mandatory competition exclusions to automatic and explicit sets."""
     available = sorted(set(available) - EXCLUDED_TRACKS)
-    selected = available if tracks == "all" else [track for track in tracks if track not in EXCLUDED_TRACKS]
+    selected = (
+        available
+        if tracks == "all"
+        else [track for track in tracks if track not in EXCLUDED_TRACKS]
+    )
     if not selected:
-        raise ValueError("No eligible tracks remain after excluding minigolf, mines, stk_enterprise and xr591")
+        raise ValueError(
+            "No eligible tracks remain after excluding minigolf, mines, stk_enterprise and xr591"
+        )
     if len(set(selected)) != len(selected):
         raise ValueError("Tracks must be unique")
     unknown = set(selected) - set(available)

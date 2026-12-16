@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 reward_scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$reward_scripts_dir/common.sh"
-source "${PYSTK_REWARD_CONFIG:-$reward_scripts_dir/reward_sweep_config.sh}"
+source "${PYSTK_REWARD_CONFIG:-$reward_scripts_dir/configs/ppo-rewards.sh}"
 
 reward_start_mode="${reward_start_mode:-fork}"
 reward_config_family="${reward_config_family:-multidiscrete}"
@@ -45,16 +45,16 @@ reward_source_name() {
 reward_config_file() {
     if [[ "$reward_config_family" == continuous ]]; then
         case "$1" in
-            original) printf '%s' 'configs/ppo-continuous-all-tracks-original.toml' ;;
-            control) printf '%s' 'configs/ppo-continuous-all-tracks.toml' ;;
-            position) printf '%s' 'configs/ppo-continuous-all-tracks-position-cost.toml' ;;
+            original) printf '%s' 'configs/ppo/continuous-all-tracks-original.toml' ;;
+            control) printf '%s' 'configs/ppo/continuous-all-tracks.toml' ;;
+            position) printf '%s' 'configs/ppo/continuous-all-tracks-position-cost.toml' ;;
             *) return 1 ;;
         esac
         return
     fi
     case "$1" in
-        control) printf '%s' 'configs/ppo-all-tracks.toml' ;;
-        mild) printf '%s' 'configs/ppo-all-tracks-position-cost-mild.toml' ;;
-        strong) printf '%s' 'configs/ppo-all-tracks-position-cost.toml' ;;
+        control) printf '%s' 'configs/ppo/all-tracks.toml' ;;
+        mild) printf '%s' 'configs/ppo/all-tracks-position-cost-mild.toml' ;;
+        strong) printf '%s' 'configs/ppo/all-tracks-position-cost.toml' ;;
     esac
 }

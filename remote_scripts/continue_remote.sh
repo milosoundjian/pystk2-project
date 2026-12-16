@@ -52,7 +52,7 @@ for i in "${!machines[@]}"; do
     mode=(--continue)
     if [[ -n "$branch" ]]; then
         target="$name-$branch"
-        if [[ "$branch" == position-cost ]]; then selected_config="configs/ppo-all-tracks-position-cost.toml"; fi
+        if [[ "$branch" == position-cost ]]; then selected_config="configs/ppo/all-tracks-position-cost.toml"; fi
         if ! "$existing_branch"; then
             mode=(--fork-from "$name" --branch-point "$branch_point")
             if [[ -n "$checkpoint_steps" ]]; then mode+=(--checkpoint-steps "$checkpoint_steps"); fi

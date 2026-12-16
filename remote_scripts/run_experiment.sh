@@ -61,7 +61,7 @@ if [[ ${1:-} == --stop ]]; then
 fi
 
 if [[ $# -lt 2 ]]; then
-	echo "Usage: $0 <seed> <learning-rate> [--fresh] [--continue] [--fork-from RUN_NAME] [--branch-point NAME] [--checkpoint-steps N] [--name NAME] [--config FILE] [--resume MODEL] [--timesteps N] [--n-envs N] [--python PATH] [--dry-run]" >&2
+	echo "Usage: $0 <seed> <learning-rate> [--fresh] [--continue] [--fork-from RUN_NAME] [--branch-point NAME] [--checkpoint-steps N] [--name NAME] [--config FILE] [--resume MODEL] [--replay-buffer FILE] [--timesteps N] [--n-envs N] [--python PATH] [--dry-run]" >&2
 	exit 1
 fi
 seed="$1"
@@ -73,6 +73,7 @@ continuing=false
 fork_from=""
 branch_point="position-cost-v1"
 checkpoint_steps=""
+replay_buffer=""
 while [[ $# -gt 0 ]]; do
 	case "$1" in
     --fresh)
@@ -84,7 +85,7 @@ while [[ $# -gt 0 ]]; do
 	--continue)
 		continuing=true; shift
 		;;
-	--name | --config | --resume | --timesteps | --n-envs | --python | --fork-from | --branch-point | --checkpoint-steps)
+	--name | --config | --resume | --timesteps | --n-envs | --python | --fork-from | --branch-point | --checkpoint-steps | --replay-buffer)
 		if [[ $# -lt 2 ]]; then
 			echo "Missing value for $1" >&2; exit 1
 		fi
@@ -92,6 +93,7 @@ while [[ $# -gt 0 ]]; do
 		--fork-from) fork_from="$2" ;; --branch-point) branch_point="$2" ;; --checkpoint-steps) checkpoint_steps="$2" ;;
 		--name) name="$2" ;; --config) config_file="$2" ;;
 		--resume) bootstrap_checkpoint="$2" ;; --timesteps) total_timesteps="$2" ;;
+		--replay-buffer) replay_buffer="$2" ;;
 		--n-envs) n_envs="$2" ;; --python) python="$2" ;;
 		esac
 		shift 2
@@ -147,9 +149,10 @@ if "$continuing"; then
 	if [[ ! -f "$bootstrap_checkpoint" ]]; then
 		best_steps=-1
 		bootstrap_checkpoint=""
-		for checkpoint in "$previous"/checkpoints/ppo_*_steps.zip; do
+		for checkpoint in "$previous"/checkpoints/{ppo,sac}_*_steps.zip; do
 			[[ -f "$checkpoint" ]] || continue
-			number="${checkpoint##*/ppo_}"
+			number="${checkpoint##*/}"
+			number="${number#*_}"
 			number="${number%_steps.zip}"
 			if [[ "$number" =~ ^[0-9]+$ ]] && ((number > best_steps)); then
 				best_steps="$number"
@@ -159,6 +162,9 @@ if "$continuing"; then
 		if [[ -z "$bootstrap_checkpoint" ]]; then
 			echo "Error: $previous has no final or periodic checkpoint to resume." >&2; exit 1
 		fi
+	fi
+	if [[ -f "$previous/final_model.zip" && -f "$previous/replay_buffer.pkl" && -z "$replay_buffer" ]]; then
+		replay_buffer="$previous/replay_buffer.pkl"
 	fi
 	part=$((latest + 1))
 fi
@@ -171,6 +177,7 @@ command=("$python" -u -m pystk2_project.training --config "$config_file"
 	--seed "$seed" --learning-rate "$rate"
 	--n-envs "$n_envs" --timesteps "$total_timesteps" --run-dir "$run_dir")
 if [[ -n "$bootstrap_checkpoint" ]]; then command+=(--resume "$bootstrap_checkpoint"); fi
+if [[ -n "$replay_buffer" ]]; then command+=(--replay-buffer "$replay_buffer"); fi
 if "$dry_run"; then
 	echo "Session: $name"
 	echo "Log: $log_file"
@@ -197,7 +204,7 @@ done < <(tmux list-sessions -F '#S' 2>/dev/null || true)
 "$python" - "$config_file" "$bootstrap_checkpoint" <<'PYCODE'
 import sys
 from pathlib import Path
-from stable_baselines3 import PPO
+from pystk2_project.actors import load_sb3_model
 from pystk2_project.training.config import load_config
 from pystk2_project.training.normalization import stats_path
 if sys.version_info < (3, 12):
@@ -209,12 +216,20 @@ if config.get("evaluation", {}).get("tracks") != "all":
     raise SystemExit("Remote sweep requires evaluation.tracks = 'all'")
 if sys.argv[2]:
     checkpoint = Path(sys.argv[2])
-    model = PPO.load(checkpoint, device="cpu")
+    model = load_sb3_model(checkpoint, device="cpu")
+    if getattr(model, "_pystk_algorithm", "ppo") != config.get("algorithm", "ppo"):
+        raise SystemExit("Checkpoint/config algorithm mismatch")
     previous = getattr(model, "_pystk_settings", {"normalize": False, "driving_only": False})
     previous.setdefault("action_mode", "multidiscrete")
     for key in ("normalize", "driving_only", "action_mode"):
         if previous[key] != config["training"][key]:
             raise SystemExit(f"Checkpoint/config {key} mismatch")
+    if previous.get("history_steps", 0) != config["training"].get("history_steps", 0):
+        raise SystemExit("Checkpoint/config history mismatch")
+    if previous.get("safeguards") != config["training"].get("safeguards"):
+        raise SystemExit("Checkpoint/config safeguards mismatch; use a fresh experiment name")
+    if sorted(previous.get("exclude_observation_fields", [])) != sorted(config["training"].get("exclude_observation_fields", [])):
+        raise SystemExit("Checkpoint/config observation fields mismatch; use a fresh experiment name")
     if previous["normalize"] and not stats_path(checkpoint).is_file():
         raise SystemExit(f"Missing normalization companion: {stats_path(checkpoint)}")
 PYCODE
